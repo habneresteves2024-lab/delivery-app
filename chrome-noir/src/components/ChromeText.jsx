@@ -17,7 +17,7 @@ const {black, white, chrome, graphite, red: RED, deepRed} = config.colors;
  * sweep 0..1 moves the horizon and the specular band; red 0..1 tints the lower reflection; extrude = px of dark depth.
  */
 export const ChromeText = ({text = 'CHROME', fontSize = 320, sweep = 0.5, red = 0, font = config.fonts.massive, extrude = 14, angle = 60,
-  x = 50, y = 50, maxWidth = 1760, letterSpacing = 0, opacity = 1, style}) => {
+  x = 50, y = 50, maxWidth = 1760, letterSpacing = 0, light = {}, opacity = 1, style}) => {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const {width: W, height: H} = useVideoConfig();
   const [, ready] = useState(0);
@@ -30,6 +30,7 @@ export const ChromeText = ({text = 'CHROME', fontSize = 320, sweep = 0.5, red = 
   if (m.width > maxWidth) { const k = maxWidth / m.width; size *= k; sp *= k; m = measure(text, font, size, sp); }
   const cx = (x / 100) * W, base = (y / 100) * H + m.cap / 2, top = base - m.cap;
   const s = clamp(sweep), r = clamp(red);
+  const fl = clamp(light.fill ?? 0); // lifts the dark bands so letters never sink into the background
   const hz = lerp(0.44, 0.62, s); // horizon line drifts with the sweep
   const tp = {x: cx + (letterSpacing ? sp / 2 : 0), y: base, textAnchor: 'middle', style: {fontFamily: font, fontSize: size, fontWeight: 400, letterSpacing: sp}};
   const steps = extrude > 0 ? Math.min(12, Math.max(3, Math.round(extrude / 2))) : 0;
@@ -42,13 +43,13 @@ export const ChromeText = ({text = 'CHROME', fontSize = 320, sweep = 0.5, red = 
         <defs>
           <linearGradient id={`f${id}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={top} y2={base}>
             <stop offset="0" stopColor={chrome} />
-            <stop offset={hz * 0.12} stopColor={mix(graphite, chrome, 0.25)} />
-            <stop offset={hz * 0.5} stopColor={mix(black, graphite, 0.9)} />
+            <stop offset={hz * 0.12} stopColor={mix(graphite, chrome, 0.25 + 0.2 * fl)} />
+            <stop offset={hz * 0.5} stopColor={mix(mix(black, graphite, 0.9), chrome, 0.3 * fl)} />
             <stop offset={hz * 0.8} stopColor={mix(graphite, chrome, 0.75)} />
             <stop offset={hz * 0.95} stopColor={white} />
             <stop offset={hz} stopColor={white} />
-            <stop offset={hz + 0.012} stopColor={black} />
-            <stop offset={lerp(hz, 1, 0.45)} stopColor={mix(black, deepRed, r * 0.7)} />
+            <stop offset={hz + 0.012} stopColor={mix(black, graphite, fl)} />
+            <stop offset={lerp(hz, 1, 0.45)} stopColor={mix(mix(black, mix(graphite, chrome, 0.15), fl), deepRed, r * 0.7)} />
             <stop offset={lerp(hz, 1, 0.78)} stopColor={mix(graphite, RED, r)} />
             <stop offset={lerp(hz, 1, 0.94)} stopColor={mix(chrome, RED, r * 0.8)} />
             <stop offset="1" stopColor={mix(graphite, deepRed, r)} />

@@ -33,11 +33,12 @@ const compute = ({p, q1, q2, frame, half, W, H, k: k0, seed, uid, props}) => {
     stage: split > 0 ? {filter: `url(#${uid}rgb)`} : {},
     defs: (
       <filter id={`${uid}rgb`} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-        <feColorMatrix in="SourceGraphic" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
-        <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="gb" />
-        <feOffset in="r" dx={split} result="r2" />
-        <feOffset in="gb" dx={-Math.round(split / 3)} result="gb2" />
-        <feBlend in="r2" in2="gb2" mode="screen" />
+        {/* only the red channel leaves a ghost: a classic RGB split would put cyan in a black/chrome/red film */}
+        <feColorMatrix in="SourceGraphic" values="0.9 0 0 0 0  0.1 0 0 0 0  0.18 0 0 0 0  0 0 0 1 0" result="r" />
+        <feOffset in="r" dx={split} result="right" />
+        <feOffset in="r" dx={-Math.round(split / 3)} result="left" />
+        <feBlend in="right" in2="left" mode="lighten" result="ghost" />
+        <feBlend in="ghost" in2="SourceGraphic" mode="lighten" />
       </filter>
     ),
     overlay: (

@@ -32,9 +32,9 @@ export const manualMarkers = {
  */
 const f = (frame) => frame / fps;
 export const transitions = [
-  {at: f(186), preset: 'maskReveal', seconds: 0.8, intensity: 0.8}, //            the horizon opens as an aperture
+  {at: f(186), preset: 'maskReveal', seconds: 0.8, intensity: 0.8, props: {letter: 'A'}}, //            the horizon opens as an aperture
   {at: f(292), preset: 'chromeWipe', seconds: 0.6, intensity: 0.6}, //            the first metal glint reaches the couple
-  {at: f(419), preset: 'typoCollision', seconds: 0.4, intensity: 1}, //           DROP 1: two masses meet
+  {at: f(419), preset: 'typoCollision', seconds: 0.4, intensity: 1, props: {left: 'III', right: 'III'}}, //           DROP 1: two masses meet
   {at: f(590), preset: 'directionalZoom', seconds: 0.4, intensity: 0.9}, //       continues the fall down the corridor
   {at: f(647), preset: 'horizontalSlice', seconds: 0.4, intensity: 1}, //         cuts the layout grid itself
   {at: f(761), preset: 'geometric', seconds: 0.4, intensity: 0.8}, //             the ring of the orbit becomes the shutter

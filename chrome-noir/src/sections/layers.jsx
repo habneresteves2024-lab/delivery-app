@@ -2,10 +2,13 @@
 import React from 'react';
 import {config} from '../data/configuration.js';
 import {ChromeReflection, LightStreaks} from '../effects/index.js';
-const mods = require.context('../components', false, /\.jsx$/);
-const opt = (name) => (mods.keys().includes(`./${name}.jsx`) ? mods(`./${name}.jsx`)[name] : () => null);
-const [Background, AbstractEnvironment, ParticleSystem, MicroTypography, MetalStructures, TwoHalves, Narrative] =
-  ['Background', 'AbstractEnvironment', 'ParticleSystem', 'MicroTypography', 'MetalStructures', 'TwoHalves', 'Narrative'].map(opt);
+import {Background} from '../components/Background.jsx';
+import {AbstractEnvironment} from '../components/AbstractEnvironment.jsx';
+import {ParticleSystem} from '../components/ParticleSystem.jsx';
+import {MicroTypography} from '../components/MicroTypography.jsx';
+import {MetalStructures} from '../components/MetalStructures.jsx';
+import {TwoHalves} from '../components/TwoHalves.jsx';
+import {Narrative} from '../components/Narrative.jsx';
 
 const C = config.colors, rad = Math.PI / 180;
 const deg = (p = {}) => ({...p, rx: (p.rx ?? 0) * rad, ry: (p.ry ?? 0) * rad, rz: (p.rz ?? 0) * rad});

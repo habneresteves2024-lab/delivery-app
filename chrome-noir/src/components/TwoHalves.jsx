@@ -17,6 +17,7 @@ export {createTwoHalves};
  * spin = rotation about y, tilt = lean about z (radians), pose adds a full transform on top.
  * moon 0..1 morphs each half between half-heart and true crescent moon; by default it follows gap (0 locked, 1 apart) and is 1 for `only`.
  * thread: filament of light tying them; it tightens with gap, frays, and snaps at gap = snapAt (>= 1 never snaps).
+ * light.fill 0..1 lifts the word only, never the halves.
  * only: a single crescent, centred on the origin (centered={false} keeps its place in the pair).
  */
 export const TwoHalves = ({
@@ -45,7 +46,7 @@ export const TwoHalves = ({
     }
     const beat = absFrame == null ? 0 : clamp(pulse(absFrame, 'bass', 5));
     const red = light.red ?? 0.6, key = light.key ?? 1;
-    if (st.type) { const u = st.type.userData.u; u.uKey.value = key; u.uRed.value = red; u.uHalfDepth.value = textDepth / 2; }
+    if (st.type) { const u = st.type.userData.u; u.uKey.value = key; u.uRed.value = red; u.uFill.value = light.fill ?? 0; u.uHalfDepth.value = textDepth / 2; }
     st.scene.environmentRotation.set(0, sweepAngle(light.sweep), 0);
     setCamera(st.camera, camera);
     place(st.halves.group, pose);

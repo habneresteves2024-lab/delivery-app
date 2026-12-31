@@ -29,7 +29,7 @@ const sample = (shape, n, seed) => {
   if (shape === 'heart') {
     c.beginPath(); c.moveTo(0, -92); c.bezierCurveTo(-44, -196, -218, -176, -204, -34); c.bezierCurveTo(-192, 70, -66, 132, 0, 206); c.bezierCurveTo(66, 132, 192, 70, 204, -34); c.bezierCurveTo(218, -176, 44, -196, 0, -92); c.fill();
     // the symbol is TWO halves: a seam of darkness stays open between them
-    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.moveTo(-9, -200); c.quadraticCurveTo(7, 20, -3, 215); c.lineTo(4, 215); c.quadraticCurveTo(16, 20, 9, -200); c.fill();
+    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.moveTo(-13, -200); c.lineTo(-13, 215); c.lineTo(13, 215); c.lineTo(13, -200); c.fill();
   } else if (shape === 'crescent') {
     c.beginPath(); c.arc(0, 0, 200, 0, TAU); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(88, -26, 176, 0, TAU); c.fill();
   } else {
@@ -46,7 +46,9 @@ const sample = (shape, n, seed) => {
     // lit like a solid: how far the point is from the rim towards the light (upper left) sets its brightness
     let lit = 1; if (!isEdge) { let k = 0; while (k < 11 && on(q[0] - k * 7, q[1] - k * 6)) k++; lit = 0.16 + 0.84 * (1 - k / 11) ** 1.7; } else lit = on(q[0] - 6, q[1] - 5) ? 0.4 : 1;
     const j = (r(9) + r(10) + r(11) - 1.5) * (isEdge ? 9 : 3), j2 = (r(12) + r(13) + r(14) - 1.5) * (isEdge ? 9 : 3); // powder, not a contour line
-    return {x: (q[0] + j) / w - 0.5, y: (q[1] + j2) / h - 0.5, edge: isEdge, lit, a: r(5), b: r(6), c: r(7), d: r(8)};
+    let px = q[0] + j - w / 2;
+    if (shape === 'heart') { const sd = q[0] < w / 2 ? -1 : 1; if (px * sd < 12) px = sd * (12 + r(15) * 6); if (isEdge && Math.abs(q[0] - w / 2) < 18) lit *= 0.55; } // keep the seam dark
+    return {x: px / w, y: (q[1] + j2) / h - 0.5, edge: isEdge, lit, a: r(5), b: r(6), c: r(7), d: r(8)};
   }));
 };
 
@@ -136,7 +138,7 @@ const draw = {
       const x = tx + dx * free + curl + (p.b - 0.5) * 1.6 * Math.sin(t * 0.09 + p.d * TAU), y = ty + dy * free - curl * 0.7;
       if (x < -20 || x > W + 20 || y < -20 || y > H + 20) continue;
       const isRed = p.d < red, big = p.c > 0.985 ? 2.2 : 1, s = (3.6 + 4.2 * p.b * p.b) * big * (1 + free * 1.2 * p.a);
-      c.globalAlpha = clamp(k * lerp(0.42, 1.15 * p.lit, e) * (0.72 + 0.28 * Math.sin(t * 0.11 + p.b * 40)) * (1 + beat * 0.3));
+      c.globalAlpha = clamp(k * lerp(0.42, 0.12 + 1.25 * p.lit, e) * (0.72 + 0.28 * Math.sin(t * 0.11 + p.b * 40)) * (1 + beat * 0.3));
       c.drawImage(isRed ? rd : cr, x - s / 2, y - s / 2, s, s);
     }
   },

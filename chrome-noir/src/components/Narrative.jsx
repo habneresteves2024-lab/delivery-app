@@ -51,7 +51,7 @@ const bodyPath = (B, stride) => {
 };
 let sheet = null, rimSheet = null;
 /** Draws one standing person with rim light and a long, broken reflection. dir +1 faces right. */
-const person = (c, {x, y, h, dir = 1, who = 0, stride = 0, near, nearA = 1, far = C.chrome, farA = 0.35, reflect = 0.8, body = 1, t = 0, stretch = 1.25}) => {
+const person = (c, {x, y, h, dir = 1, who = 0, stride = 0, near, nearA = 1, far = C.chrome, farA = 0.35, reflect = 0.8, body = 1, rim: amount = 1, t = 0, stretch = 1.25}) => {
   const B = BODY[who], S = h * B.h, w = Math.ceil(h * 0.62), hh = Math.ceil(h * 1.04), P = bodyPath(B, stride);
   sheet ??= canvas(8, 8); rimSheet ??= canvas(8, 8);
   sheet.width = rimSheet.width = w; sheet.height = rimSheet.height = hh;
@@ -65,14 +65,18 @@ const person = (c, {x, y, h, dir = 1, who = 0, stride = 0, near, nearA = 1, far 
     s.setTransform(1, 0, 0, 1, 0, 0); s.globalAlpha = clamp(a); if (top) s.drawImage(rimSheet, 0, top, w, hh - top, 0, top, w, hh - top); else s.drawImage(rimSheet, 0, 0); s.globalAlpha = 1;
   };
   const k = h / 330;
-  for (const [dx, a] of [[14, 0.05], [10.5, 0.06], [7.5, 0.08], [5, 0.12], [3.2, 0.2], [1.9, 0.38], [0.9, 0.9]]) rim(near, a * nearA, -dx * dir * k, 0.25 * dx * k, dx > 4 ? hh * 0.14 : 0);
-  rim(far, farA * 0.4, 1.1 * dir * k, 0.5 * k);
+  // amount 1 = a hairline of light; above 1 the lit edge widens (about 7 px at 2) and rolls softly over shoulder, arm and hem
+  const lift = Math.max(0, amount - 1), low = Math.min(1, amount), nA = low * lerp(nearA, 1, clamp(lift));
+  if (lift) for (const [dx, a] of [[46, 0.05], [39, 0.05], [33, 0.06], [27.5, 0.07], [22.5, 0.08], [18, 0.1], [14.5, 0.13], [11.5, 0.18], [9.2, 0.28]]) rim(near, a * nA * Math.min(1, lift), -dx * dir * k, 0.22 * dx * k, dx > 12 ? hh * 0.14 : 0);
+  for (const [dx, a] of [[14, 0.05], [10.5, 0.06], [7.5, 0.08], [5, 0.12], [3.2, 0.2], [1.9, 0.38], [0.9, 0.9]]) rim(near, a * nA, -dx * dir * k, 0.25 * dx * k, dx > 4 ? hh * 0.14 : 0);
+  if (lift) for (const [dx, a] of [[7.4, 0.45], [6.2, 0.6], [4.6, 0.8]]) rim(near, a * nA * Math.min(1, lift), -dx * Math.min(1.5, lift) * dir * k, 0.2 * dx * k);
+  rim(far, clamp(farA * 0.4 * low + 0.22 * lift), (1.1 + 0.7 * lift) * dir * k, 0.5 * k);
   // the near sleeve and the coat's closing edge, barely caught by the light
   pose(s); s.strokeStyle = near; s.lineCap = 'round';
   const m = who ? 0.8 : 1, fold = (a, w, ...q) => { s.globalAlpha = a * nearA; s.lineWidth = w; s.beginPath(); s.moveTo(q[0] * m, q[1]); s.bezierCurveTo(q[2] * m, q[3], q[4] * m, q[5], q[6] * m, q[7]); s.stroke(); };
   fold(0.2, 0.0035, 0.074, 0.77, 0.086, 0.68, 0.08, 0.57, 0.09, 0.48); fold(0.07, 0.0035, 0.03, 0.85, 0.05, 0.74, 0.034, 0.5, 0.05, 0.27);
   s.globalAlpha = 1; s.setTransform(1, 0, 0, 1, 0, 0);
-  const fade = s.createLinearGradient(0, 0, 0, hh); fade.addColorStop(0.5, tint(C.black, 0)); fade.addColorStop(1, tint(C.black, 0.72)); s.fillStyle = fade; s.fillRect(0, 0, w, hh);
+  const fade = s.createLinearGradient(0, 0, 0, hh); fade.addColorStop(0.5, tint(C.black, 0)); fade.addColorStop(1, tint(C.black, 0.72 / (1 + 1.4 * lift))); s.fillStyle = fade; s.fillRect(0, 0, w, hh);
   // reflection: rows sampled upward from the feet, widening ripple, fading with depth
   const len = hh * stretch;
   for (let d = 0; d < len && y + d < H; d += 2) {
@@ -122,8 +126,8 @@ const S = {
     front: (c, a) => {
       const {d, r, sep: s} = pair(a), sep = s * W, y = HZ * H + 0.16 * a.size, amt = 0.75 * sm(0.03, 0.14, d) * (1 - sm(0.93, 1, d));
       const near = mix(C.chrome, C.red, clamp(r * 1.15)), nearA = 0.55 + 0.45 * r;
-      person(c, {x: a.cx * W - sep / 2, y, h: a.size, dir: 1, who: 0, stride: stride(sep / 2, a.size, amt), near, nearA, farA: 0.26, t: a.t});
-      person(c, {x: a.cx * W + sep / 2, y: y + 3, h: a.size, dir: -1, who: 1, stride: stride(sep / 2 + 40, a.size, amt), near, nearA, farA: 0.26, t: a.t + 50});
+      person(c, {x: a.cx * W - sep / 2, y, h: a.size, dir: 1, who: 0, stride: stride(sep / 2, a.size, amt), near, nearA, farA: 0.26, rim: a.rim, t: a.t});
+      person(c, {x: a.cx * W + sep / 2, y: y + 3, h: a.size, dir: -1, who: 1, stride: stride(sep / 2 + 40, a.size, amt), near, nearA, farA: 0.26, rim: a.rim, t: a.t + 50});
     },
   },
   /* One person, off centre, turned to the place where nobody stands. distance pushes the only light away. */
@@ -133,7 +137,14 @@ const S = {
       paintLight(c, stage({cx: lx, hz: HZ, w: 0.24, h: 0.15, rx: lx, rw: 0.05, rh: 0.1}), a.t, a.light, a.red ?? 0.12);
       horizonLine(c, HZ * H, a.light * 0.7, clamp(lx, 0.1, 0.9));
     },
-    front: (c, a) => person(c, {x: a.cx * W, y: HZ * H + 0.22 * a.size, h: a.size, dir: 1, who: 0, near: mix(C.chrome, C.red, a.red ?? 0.12), nearA: 0.75, farA: 0.12, t: a.t}),
+    front: (c, a) => {
+      if (!a.backdrop) { // over another scene: lit air behind the body, so the silhouette separates
+        const x = a.cx * W, y = HZ * H - 0.3 * a.size, R = a.size * 0.95, l = c.createRadialGradient(0, 0, 0, 0, 0, R);
+        for (let i = 0; i <= 10; i++) l.addColorStop(i / 10, tint(C.chrome, 0.25 * (g((i / 10) * 1.75) - g(1.75)) / (1 - g(1.75))));
+        c.save(); c.translate(x, y); c.scale(0.72, 1); c.fillStyle = l; c.fillRect(-R, -R, 2 * R, 2 * R); c.restore();
+      }
+      person(c, {x: a.cx * W, y: HZ * H + 0.22 * a.size, h: a.size, dir: 1, who: 0, near: mix(C.chrome, C.red, a.red ?? 0.12), nearA: 0.75, farA: 0.12, rim: a.rim, t: a.t});
+    },
   },
   /* The moon as a machined disc. distance = phase (0 full, 1 new). Its image lies broken on the water. */
   moon: {
@@ -194,8 +205,8 @@ const S = {
     front: (c, a) => {
       if (a.text) return;
       const d = a.distance ?? a.p, y = HZ * H + 0.2 * a.size, near = mix(C.chrome, C.red, a.red ?? 0.35);
-      person(c, {x: a.cx * W + lerp(0.052, 0.17, ease.inOut(clamp(d))) * W, y: y + 2, h: a.size, dir: -1, who: 1, near, nearA: 1 - 0.4 * d, farA: 0.2, body: 0, reflect: 0.85 * (1 - 0.72 * d), t: a.t + 50});
-      person(c, {x: a.cx * W, y, h: a.size, dir: 1, who: 0, near, nearA: 0.8, farA: 0.22, t: a.t});
+      person(c, {x: a.cx * W + lerp(0.052, 0.17, ease.inOut(clamp(d))) * W, y: y + 2, h: a.size, dir: -1, who: 1, near, nearA: 1 - 0.4 * d, farA: 0.2, body: 0, reflect: 0.85 * (1 - 0.72 * d), rim: a.rim, t: a.t + 50});
+      person(c, {x: a.cx * W, y, h: a.size, dir: 1, who: 0, near, nearA: 0.8, farA: 0.22, rim: a.rim, t: a.t});
     },
   },
   /* A word (or any child) standing inside moving fog. progress 0→.35 surfaces, .7→1 is taken back. */
@@ -239,13 +250,14 @@ const DEF = {figures: [50, 50, 310], figureAlone: [27, 50, 300], moon: [64, 36, 
  * (behind the figures, inside the fog), so type can live in the scene.
  * progress drives the scene's own movement (no automatic fades: use `opacity`); distance 0 together … 1 apart (moon: phase, city: remoteness);
  * red 0..1 = presence of the other (figures: defaults to closeness); light = brightest neutral area; cx,cy percent; size = body height px;
+ * rim scales the light on the figures' edges (0 none, 1 hairline, 2 broad and readable);
  * backdrop={false} leaves out the opaque environment (figures and fog stay).
  */
-export const Narrative = ({variant = 'figures', progress = 0.5, absFrame, distance, red, light = 0.26, text, fill = 0.66, cx, cy, size, side = 1, opacity = 1, backdrop = true, children}) => {
+export const Narrative = ({variant = 'figures', progress = 0.5, absFrame, distance, red, light = 0.26, text, fill = 0.66, cx, cy, size, side = 1, rim = 1, opacity = 1, backdrop = true, children}) => {
   const frame = useCurrentFrame(), t = absFrame ?? frame, back = useRef(null), front = useRef(null), D = DEF[variant] ?? DEF.figures, scene = S[variant] ?? S.figures;
   const env = config.intensity.environment, L = light * env * (1 + 0.12 * energyAt(t));
   useLayoutEffect(() => {
-    const a = {p: clamp(progress), t, distance, red: red == null ? undefined : clamp(red * env), light: L, text, fill, cx: (cx ?? D[0]) / 100, cy: (cy ?? D[1]) / 100, size: size ?? D[2], side};
+    const a = {p: clamp(progress), t, distance, red: red == null ? undefined : clamp(red * env), light: L, text, fill, cx: (cx ?? D[0]) / 100, cy: (cy ?? D[1]) / 100, size: size ?? D[2], side, rim, backdrop};
     if (back.current) { const c = back.current.getContext('2d'); c.globalAlpha = 1; scene.back(c, a); }
     const f = front.current.getContext('2d'); f.globalAlpha = 1; f.clearRect(0, 0, W, H); scene.front?.(f, a);
   });

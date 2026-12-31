@@ -5,10 +5,13 @@ import {ANTON, C, ChromeStops, HIDE, Svg, bell, clamp, ease, lerp, mix, pathOf, 
 const centroid = (pts) => pts.reduce((s, [x, y]) => [s[0] + x / pts.length, s[1] + y / pts.length], [0, 0]);
 const points = (pts) => pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
-/** Glass under a letterpress. Cracks creep out, a chrome word strikes on the hit, picture and glyphs leave as shards. */
+/**
+ * Glass under a letterpress. Cracks creep out, chrome type strikes on the hit, picture and glyphs leave as shards.
+ * Without `text` the glyphs are only debris, already flying on the hit: no foreign word may flash for a frame.
+ */
 const letterCompute = ({p, q1, q2, W, H, k, seed, uid, props}) => {
-  const {text = 'NOIR', x = 0.46, y = 0.52, rays = 11} = props;
-  const O = [x * W, y * H];
+  const {text: word, x = 0.46, y = 0.52, rays = 11} = props;
+  const O = [x * W, y * H], text = word || 'NOIR';
   const ang = Array.from({length: rays}, (_, i) => ((i + rnd(`${seed}a${i}`, -0.3, 0.3)) / rays) * Math.PI * 2);
   const R1 = ang.map((_, i) => rnd(`${seed}r${i}`, 210, 470));
   const at = (i, r) => { const j = ((i % rays) + rays) % rays; return [O[0] + Math.cos(ang[j]) * r, O[1] + Math.sin(ang[j]) * r]; };
@@ -30,7 +33,7 @@ const letterCompute = ({p, q1, q2, W, H, k, seed, uid, props}) => {
   const jx = (c, r) => x0 - tw / 2 - fs * 0.15 + ((tw + fs * 0.3) * (c + (c > 0 && c < cols ? rnd(`${seed}jx${c}${r}`, -0.38, 0.38) : 0))) / cols;
   const jy = (c, r) => (r === 1 ? H / 2 + rnd(`${seed}jy${c}`, -0.22, 0.22) * fs : r === 0 ? y0 - fs * 1.05 : y0 + fs * 0.12);
   for (let c = 0; c < cols; c++) for (let r = 0; r < 2; r++) pieces.push([[jx(c, r), jy(c, r)], [jx(c + 1, r), jy(c + 1, r)], [jx(c + 1, r + 1), jy(c + 1, r + 1)], [jx(c, r + 1), jy(c, r + 1)]]);
-  const fly = prog(q2, 0.1, 1, ease.outQuint), gone = 1 - prog(q2, 0.5, 0.96, ease.inOut), strike = 1 + 0.5 * k * (1 - prog(p, 0.44, 0.5, ease.inQuint));
+  const fly = prog(q2, word ? 0.1 : -0.12, 1, ease.outQuint), gone = 1 - prog(q2, 0.5, 0.96, ease.inOut), strike = 1 + 0.5 * k * (1 - prog(p, 0.44, 0.5, ease.inQuint));
   return {
     a: layer(0), extra: [{of: 'a', key: 'shards', z: 3, ...layer(1)}],
     b: {outer: p < 0.5 ? HIDE : {}, inner: {transform: `scale(${1 + 0.18 * k * (1 - ease.outQuint(q2))})`}},
@@ -49,7 +52,7 @@ const letterCompute = ({p, q1, q2, W, H, k, seed, uid, props}) => {
             })}
           </g>
         )}
-        {p > 0.44 && q2 < 0.96 && pieces.map((pc, i) => {
+        {p > (word ? 0.44 : 0.499) && q2 < 0.96 && pieces.map((pc, i) => {
           const g = centroid(pc), dx = g[0] - O[0], dy = g[1] - O[1], v = rnd(`${seed}v${i}`, 0.7, 2.1);
           const s = p < 0.5 ? strike : lerp(1, rnd(`${seed}s${i}`, 0.5, 2.1), fly) * gone;
           const T = p < 0.5 ? `translate(${x0} ${H / 2}) scale(${s}) translate(${-x0} ${-H / 2})` : `translate(${g[0] + dx * v * fly} ${g[1] + dy * v * 1.7 * fly + 90 * fly * fly}) rotate(${rnd(`${seed}q${i}`, -130, 130) * fly * k}) scale(${s}) translate(${-g[0]} ${-g[1]})`;

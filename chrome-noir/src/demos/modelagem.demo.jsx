@@ -41,7 +41,10 @@ const GAPS = [0.05, 0.2, 0.45, 0.68, 0.71, 0.74, 0.8, 0.9, 1];
 const Thread = () => { const f = useCurrentFrame(); return <Bg><TwoHalves gap={GAPS[f]} light={{inner: 0.8}} /></Bg>; };
 const Halves = () => <Bg><TwoHalves {...hcases[useCurrentFrame() % hcases.length]} /></Bg>;
 const Orbit = () => { const f = useCurrentFrame(); return <Bg><TwoHalves spin={f * 0.08} crack={f / 30} text="NOIR" /></Bg>; };
+const FILL = [0, 0.5, 1];
+const Fill = () => { const f = useCurrentFrame(), light = {fill: FILL[f % 3]}; return <Bg>{f < 3 ? <Chrome3D text="CHROME" light={light} /> : f < 6 ? <TwoHalves text="NOIR" gap={0.5} light={light} /> : <ChromeText light={light} />}</Bg>; };
 export const demos = [
+  {id: 'fill', component: Fill, durationInFrames: 9},
   {id: 'thread', component: Thread, durationInFrames: 9},
   {id: 'qa', component: Qa, durationInFrames: 8},
   {id: 'halves', component: Halves, durationInFrames: hcases.length},

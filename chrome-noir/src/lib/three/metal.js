@@ -14,7 +14,7 @@ export const createMetal = ({mode = 'letter', roughness = 0.035, pillow = [0.34,
     uKey: {value: 1}, uRed: {value: 1},
     uWhite: {value: new THREE.Color(config.colors.white)}, uRedCol: {value: new THREE.Color(config.colors.red)},
     uPillow: {value: new THREE.Vector2(...pillow)}, uRipple: {value: ripple},
-    uHalfDepth: {value: 0.25}, uFog: {value: 0}, uDim: {value: 1}, uInner: {value: 0}, uMoon: {value: 0},
+    uHalfDepth: {value: 0.25}, uFog: {value: 0}, uDim: {value: 1}, uInner: {value: 0}, uMoon: {value: 0}, uFill: {value: 0},
   };
   const m = new THREE.MeshPhysicalMaterial({color, metalness: 1, roughness, ...extra});
   m.userData.u = uniforms;
@@ -26,7 +26,7 @@ export const createMetal = ({mode = 'letter', roughness = 0.035, pillow = [0.34,
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position; vObjN = normal; vCut = aCut;' + (mode === 'halves' ? '\nif (uMoon > 0.0) { transformed = mix(transformed, aMoonP, uMoon); vObjN = objectNormal; vCut *= 1.0 - uMoon; }' : ''));
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
-        uniform mat3 normalMatrix; uniform float uKey, uRed, uRipple, uHalfDepth, uFog, uDim, uInner; uniform vec3 uWhite, uRedCol; uniform vec2 uPillow;
+        uniform mat3 normalMatrix; uniform float uKey, uRed, uRipple, uHalfDepth, uFog, uDim, uInner, uFill; uniform vec3 uWhite, uRedCol; uniform vec2 uPillow;
         varying vec3 vRest; varying vec3 vObjN; varying float vCut;`)
       .replace('#include <envmap_physical_pars_fragment>', envChunk)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
@@ -43,7 +43,13 @@ export const createMetal = ({mode = 'letter', roughness = 0.035, pillow = [0.34,
           float graze = max(0.0, on.x * -sign(vRest.x)) * exp(-1.9 * dx);
           outgoingLight += uRedCol * uInner * (vCut * (0.12 + 0.5 * exp(-7.0 * abs(vRest.z))) + 0.7 * graze * graze);
           outgoingLight *= exp(-uFog * max(0.0, vViewPosition.z - 5.0)) * uDim;
-        }` : mode === 'letter' ? 'outgoingLight *= mix(0.16, 1.0, smoothstep(-uHalfDepth, uHalfDepth * 0.75, vRest.z));' : 'outgoingLight *= exp(-uFog * max(0.0, vViewPosition.z)) * uDim;'}
+        }` : mode === 'letter' ? `outgoingLight *= mix(0.16, 1.0, smoothstep(-uHalfDepth, uHalfDepth * 0.75, vRest.z));
+        if (uFill > 0.0) { // broad studio fill: graphite sky rising to a chrome horizon, darker ground, lit foot
+          float front = smoothstep(0.55, 0.98, vObjN.z) * (1.0 - vCut), y = vRest.y;
+          float ramp = mix(mix(0.05, 0.2, smoothstep(-0.05, -0.5, y)), mix(0.35, 0.09, smoothstep(0.02, 0.5, y)), smoothstep(-0.035, 0.035, y));
+          float lit = clamp(dot(outgoingLight, vec3(0.333)) * 1.5, 0.0, 1.0);
+          outgoingLight += uWhite * uFill * mix(0.02, ramp, front) * (1.0 - lit);
+        }` : 'outgoingLight *= exp(-uFog * max(0.0, vViewPosition.z)) * uDim;'}
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `noir-metal-${mode}`;

@@ -38,19 +38,13 @@ export const shots = [
     camera: {zoom: [1.03, 1.06]}},
   {id: '03', section: 'intro', start: 105, end: 186, mood: 'hope', // far away, there is somebody else
     layers: [
-      {c: 'narrative', variant: 'figures', distance: [1, 0.72], red: kf([[105, 0], [132, 0], [175, 0.5]]), light: kf([[105, 0.04], [130, 0.2], [186, 0.14]]), size: 190},
+      {c: 'narrative', variant: 'figures', distance: [1, 0.72], red: kf([[105, 0], [132, 0], [175, 0.5]]), light: kf([[105, 0.08], [128, 0.45], [186, 0.35]]), size: 260, rim: 2},
     ],
     camera: {zoom: [1, 1.04]}},
 
   /* ───────────── MOVEMENT 186–419 · approach ───────────── */
-  {id: '04', section: 'movement', start: 186, end: 238, mood: 'night', // a decision to go out
-    layers: [{c: 'bg', variant: 'void', light: 0.05, red: 0}, horizon],
-    fx: {blur: {amount: kf([[186, 1], [198, 0]], 'outQuint')}, rgb: {amount: kf([[186, 0.25], [198, 0]])}},
-    camera: {zoom: 1}},
-  {id: '05', section: 'movement', start: 238, end: 292, mood: 'night', // steps, one after another
-    layers: [{c: 'bg', variant: 'void', light: 0.05, red: 0}, horizon],
-    fx: {trail: {samples: 4, shutter: 0.8}},
-    camera: {zoom: 1, x: [0, -19]}},
+  {id: '04', section: 'movement', start: 186, end: 292, mood: 'night', // a decision to go out: a small word in a large dark, then the dark itself
+    flight: {nebula: {seed: 1, red: kf([[186, 0], [250, 0.05], [292, 0.25]]), light: 0.2, density: 0.25, dust: 0.7}, threads: 0.5}},
   /* one continuous flight: closing a distance, then falling, then the instant before contact */
   {id: '06', section: 'movement', start: 292, end: 419, mood: 'hope',
     flight: {nebula: {seed: 2, density: kf([[292, 0.15], [405, 0.4], [418, 0.1]])},
@@ -67,7 +61,7 @@ export const shots = [
   /* ───────────── EXPERIMENT 647–875 · nothing fits together any more ───────────── */
   {id: '16', section: 'experiment', start: 647, end: 761, mood: 'intensity', // half a word, a gap, and two bodies still circling
     flight: {nebula: {seed: 5},
-      objects: [{word: 'orbit', offset: {x: 0, y: 0, z: 0}, size: 1.1, from: 690, to: 770, state: {gap: kf([[704, 0], [761, 0.06]]), crack: steps([[704, 0], [733, 0.15], [747, 0.3]]), spin: kf([[690, -0.9], [761, 2.54]]), inner: 0.6, red: 0.4, key: 0.9, thread: 0}}]}},
+      objects: [{word: 'orbit', offset: {x: 0, y: 0, z: -1.5}, size: 1.3, from: 690, to: 770, state: {gap: kf([[704, 0], [761, 0.06]]), crack: steps([[704, 0], [733, 0.15], [747, 0.3]]), spin: kf([[690, -0.9], [761, 2.54]]), inner: 0.6, red: 0.4, key: 0.9, thread: 0}}]}},
   {id: '19', section: 'experiment', start: 761, end: 847, mood: 'sadness', // the same word with nothing inside, and nobody answers
     flight: {nebula: {seed: 6}}},
   {id: '22', section: 'experiment', start: 847, end: 875, mood: 'intensity', // it gives way in blows
@@ -89,8 +83,8 @@ export const shots = [
     camera: {zoom: [1.06, 1]}},
   {id: '25', section: 'experiment', start: 989, end: 1046, mood: 'loneliness', // a whole city lit, and none of the windows is the right one
     layers: [
-      {c: 'narrative', variant: 'city', distance: [0.55, 0.62], light: 0.16, red: 0},
-      {c: 'narrative', variant: 'figureAlone', distance: 0.8, light: 0.2, red: 0, cx: 63, size: 330, backdrop: false, front: true},
+      {c: 'narrative', variant: 'city', distance: [0.45, 0.55], light: 0.3, red: 0},
+      {c: 'narrative', variant: 'figureAlone', distance: 0.8, light: 0.8, red: 0, cx: 66, size: 380, rim: 2, backdrop: false, front: true},
     ],
     camera: {zoom: [1, 1.02]}},
   {id: '26', section: 'experiment', start: 1046, end: 1085, mood: 'longing', // trying to keep a light in sight
@@ -114,9 +108,9 @@ export const shots = [
       {c: 'bg', variant: 'redglow', red: 0.5, light: 0.12},
       {c: 'streaks', progress: [0.05, 0.95], count: 8, amount: 0.6},
       {c: 'halves', text: true, gap: kf([[1218, 0.62], [1232, 0.54], [1246, 0.62], [1257, 0.62], [1275, 0.8]], 'inOut'), tilt: [0.14, -0.1], pose: {scale: 1},
-        leftPose: {z: 0.75}, rightPose: {z: -0.6}, camera: {z: [5.6, 4.9], fov: 35},
-        light: {red: kf([[1218, 0.9], [1257, 0.9], [1275, 0.4]]), key: 1, sweep: [0, 2], inner: 1},
-        type: {fill: 88, ref: {dist: 5.1}, pose: {ry: [-10, 8], rx: [4, -3]}}},
+        leftPose: {x: -0.75, z: 0.4}, rightPose: {x: 0.3, z: -0.6}, camera: {z: [5.6, 4.9], fov: 35},
+        light: {red: kf([[1218, 0.9], [1257, 0.9], [1275, 0.4]]), key: 1.1, fill: 0.45, sweep: [0, 2], inner: 1},
+        type: {fill: 76, ref: {dist: 5.1}, pose: {ry: [-10, 8], rx: [4, -3]}}},
       {c: 'particles', variant: 'embers', count: 100, front: true},
     ],
     camera: {zoom: 1}, shake: hits([[1218, 0.4]], 10)},
@@ -126,10 +120,10 @@ export const shots = [
     layers: [
       {c: 'bg', variant: 'floor', light: 0.1, red: kf([[1275, 0.2], [1332, 0.12], [1385, 0]])},
       {c: 'halves', only: 'left', text: true, camera: {z: kf([[1275, 5.15], [1430, 5]]), fov: 35},
-        pose: {x: kf([[1275, -0.4], [1332, MOON.x]], 'inOut'), y: kf([[1275, 0], [1332, MOON.y]], 'inOut'), scale: kf([[1275, 0.9], [1332, MOON.scale]], 'inOut'), ry: 14, rz: -8},
-        light: {red: kf([[1275, 0.3], [1332, 0]]), key: kf([[1275, 0.4], [1293, 0.35], [1332, 0.45], [1345, 0.75]]), sweep: kf([[1275, 0], [1332, 0.6], [1370, 1]]), inner: 0},
+        pose: {x: kf([[1275, -0.4], [1299, MOON.x]], 'inOut'), y: kf([[1275, 0], [1299, MOON.y]], 'inOut'), scale: kf([[1275, 0.9], [1299, MOON.scale]], 'inOut'), ry: 14, rz: -8},
+        light: {red: kf([[1275, 0.3], [1332, 0]]), key: kf([[1275, 0.4], [1296, 0.5], [1320, 1.25]]), fill: kf([[1288, 0.1], [1320, 0.55]]), sweep: kf([[1275, 0.1], [1335, 0.45], [1400, 0.72]]), inner: 0},
         textDepth: 0.16, textBevel: 0.022,
-        type: {fill: 64, ref: {dist: 5}, pose: {y: -0.42, z: kf([[1275, -0.5], [1332, -0.1], [1430, 0]]), ry: kf([[1275, -8], [1332, -3], [1395, 0]])}}},
+        type: {fill: 80, ref: {dist: 5}, pose: {y: -0.5, z: kf([[1275, -0.5], [1332, -0.1], [1430, 0]]), ry: kf([[1275, -8], [1332, -3], [1395, 0]])}}},
       {c: 'particles', variant: 'embers', count: 40, opacity: kf([[1275, 1], [1310, 0]])},
     ],
     camera: {zoom: 1}},

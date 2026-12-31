@@ -37,7 +37,7 @@ export const Chrome3D = ({
       });
     }
     const u = st.metal.userData.u;
-    u.uKey.value = light.key ?? 1; u.uRed.value = light.red ?? 0.6; u.uHalfDepth.value = depth / 2;
+    u.uKey.value = light.key ?? 1; u.uRed.value = light.red ?? 0.6; u.uFill.value = light.fill ?? 0; u.uHalfDepth.value = depth / 2;
     st.scene.environmentRotation.set(0, sweepAngle(light.sweep), 0);
     setCamera(st.camera, camera);
     place(st.root, pose);

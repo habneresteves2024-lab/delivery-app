@@ -11,6 +11,7 @@ import {pulse} from '../audio/BeatTimeline.js';
 import {clamp, lerp, prog, rnd} from '../lib/math.js';
 import {cameraAt, flightCameraAt, flightPlan, FOV, TRACKING} from '../lib/flight.js';
 import {layoutText} from '../lib/three/letters.js';
+import {shardLetter} from '../lib/three/shards.js';
 import {createMetal} from '../lib/three/metal.js';
 import {sweepAngle, useMeshFont, useStage} from '../lib/three/stage.js';
 import {snapIn, step} from './typeStyles.js';
@@ -43,6 +44,8 @@ const createGlowLine = () => new THREE.ShaderMaterial({
     void main(){ if (vT > uHead || vT < uTail) discard; float h = exp(-pow((uHead - vT) * 9.0, 2.0)) * step(0.001, 1.0 - uHead); gl_FragColor = vec4(uC * uI * (1.0 + 2.5 * h), 1.0); }`,
 });
 
+// metal can emit NaN / huge values on grazing fragments; one bad texel would be smeared into a hole by the blurs
+const TAP = 'vec4 tap(vec2 p){ vec4 c = texture2D(t, p); return (any(isnan(c)) || any(isinf(c))) ? vec4(0.0) : clamp(c, 0.0, 12.0); }';
 const buildPipeline = (renderer) => {
   const px = renderer.getDrawingBufferSize(new THREE.Vector2());
   const pool = new Map();
@@ -52,16 +55,16 @@ const buildPipeline = (renderer) => {
     return pool.get(k);
   };
   const tex = () => ({value: null});
-  const add = quadMat('varying vec2 vUv; uniform sampler2D t; uniform float w; void main(){ gl_FragColor = texture2D(t, vUv) * w; }', {t: tex(), w: {value: 1}}, {...premult, blendDst: THREE.OneFactor, blendDstAlpha: THREE.OneFactor});
+  const add = quadMat(`varying vec2 vUv; uniform sampler2D t; uniform float w; ${TAP} void main(){ gl_FragColor = tap(vUv) * w; }`, {t: tex(), w: {value: 1}}, {...premult, blendDst: THREE.OneFactor, blendDstAlpha: THREE.OneFactor});
   // fills the gaps between sub-frames along the layer's own screen motion: d = M * uv + b
   const fill = quadMat(`varying vec2 vUv; uniform sampler2D t; uniform vec4 m; uniform vec2 b; uniform float k;
-    void main(){ vec2 d = clamp(vec2(dot(m.xy, vUv), dot(m.zw, vUv)) + b, -0.6, 0.6) * k; vec4 s = vec4(0.0); for (int i = 0; i < 9; i++) s += texture2D(t, vUv + d * (float(i) / 8.0 - 0.5)); gl_FragColor = s / 9.0; }`, {t: tex(), m: {value: new THREE.Vector4()}, b: {value: new THREE.Vector2()}, k: {value: 1}});
+    ${TAP} void main(){ vec2 d = clamp(vec2(dot(m.xy, vUv), dot(m.zw, vUv)) + b, -0.6, 0.6) * k; vec4 s = vec4(0.0); for (int i = 0; i < 9; i++) s += tap(vUv + d * (float(i) / 8.0 - 0.5)); gl_FragColor = s / 9.0; }`, {t: tex(), m: {value: new THREE.Vector4()}, b: {value: new THREE.Vector2()}, k: {value: 1}});
   // golden-spiral disc: a flat, lens-like bokeh instead of a gaussian haze
   const blur = quadMat(`varying vec2 vUv; uniform sampler2D t; uniform vec2 r;
-    void main(){ vec4 s = vec4(0.0); for (int i = 0; i < 40; i++) { float f = float(i) + 0.5; float a = f * 2.3999632; s += texture2D(t, vUv + vec2(cos(a), sin(a)) * sqrt(f / 40.0) * r); } gl_FragColor = s / 40.0; }`, {t: tex(), r: {value: new THREE.Vector2()}});
-  const over = quadMat('varying vec2 vUv; uniform sampler2D t; uniform float o; void main(){ gl_FragColor = texture2D(t, vUv) * o; }', {t: tex(), o: {value: 1}}, premult);
+    ${TAP} void main(){ vec4 s = vec4(0.0); for (int i = 0; i < 40; i++) { float f = float(i) + 0.5; float a = f * 2.3999632; s += tap(vUv + vec2(cos(a), sin(a)) * sqrt(f / 40.0) * r); } gl_FragColor = s / 40.0; }`, {t: tex(), r: {value: new THREE.Vector2()}});
+  const over = quadMat(`varying vec2 vUv; uniform sampler2D t; uniform float o; ${TAP} void main(){ gl_FragColor = tap(vUv) * o; }`, {t: tex(), o: {value: 1}}, premult);
   const screen = quadMat(`varying vec2 vUv; uniform sampler2D t;
-    void main(){ vec4 c = texture2D(t, vUv); float a = clamp(c.a, 0.0, 1.0); gl_FragColor = vec4(a > 0.0005 ? c.rgb / a : vec3(0.0), 1.0);
+    ${TAP} void main(){ vec4 c = tap(vUv); float a = clamp(c.a, 0.0, 1.0); gl_FragColor = vec4(a > 0.0005 ? c.rgb / a : vec3(0.0), 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       gl_FragColor = vec4(gl_FragColor.rgb * a, a); }`, {t: tex()}, {toneMapped: true});
@@ -79,7 +82,15 @@ const buildWorld = (font, plan) => {
     const mat = chrome ? createMetal() : createPaint();
     const depth = chrome ? 0.42 : line ? 0.08 : 0.2;
     const lay = w.text ? layoutText(font, config.fonts.mesh, w.text, {depth, bevel: line ? 0.035 : chrome ? 0.045 : 0.018, tracking: TRACKING}) : {letters: []};
-    const letters = lay.letters.map((l) => { const g = new THREE.Group(), m = new THREE.Mesh(l.geo, mat); m.frustumCulled = false; g.add(m); group.add(g); return {g, l}; });
+    const letters = lay.letters.map((l) => { const g = new THREE.Group(), m = new THREE.Mesh(l.geo, mat); m.frustumCulled = false; g.add(m); group.add(g); return {g, l, whole: m}; });
+    // breakAt: every letter is cut into shards that burst towards and past the lens
+    if (w.breakAt != null) letters.forEach((it, i) => {
+      const far = it.l.x / Math.max(1, w.w);
+      it.shards = shardLetter(it.l, `break${w.i}.${i}`, 3).map((sh, j) => {
+        const m = new THREE.Mesh(sh.geo, mat), k = `${w.i}.${i}.${j}`; m.frustumCulled = false; m.visible = false; it.g.add(m);
+        return {m, c: sh.center, dir: vec(far * 5.5 + sh.center.x * 3 + rnd(`${k}x`, -0.6, 0.6), sh.center.y * 3.6 + rnd(`${k}y`, -0.9, 0.9), rnd(`${k}z`, 0.15, 1.25) * (w.dist / w.size)), axis: vec(rnd(`${k}a`, -1, 1), rnd(`${k}b`, -1, 1), rnd(`${k}c`, -0.7, 0.7)).normalize(), spin: rnd(`${k}s`, 2.5, 6.5) * (j % 2 ? 1 : -1)};
+      });
+    });
     if (chrome) mat.userData.u.uHalfDepth.value = depth / 2; else mat.uniforms.uOutline.value = line ? 1 : 0;
     return {w, group, letters, mat};
   });
@@ -109,9 +120,9 @@ const buildWorld = (font, plan) => {
   return {items, threads, bursts};
 };
 
-/** Local transform of letter k of n at time t (frames since the word's start). Everything is home by about +9. */
+/** Local transform of letter k of n at time t (frames since the word's start). assembles inside the whip, so the word is whole on the beat */
 const letterPose = (kind, k, n, t, w) => {
-  const u = t + 5.5 - step(k, n, 1.1, 6.5);
+  const L = w.lead ?? 9, u = ((t + L) * 12.5) / L - step(k, n, 1, 5); // assembles inside the whip, so the word is whole on the beat
   const s = snapIn(u, 9, 0.035 + 0.05 * w.e), inv = 1 - s;
   if (kind === 'none') return {s: 1, on: true};
   const on = u > 0;
@@ -120,6 +131,16 @@ const letterPose = (kind, k, n, t, w) => {
   if (kind === 'scatter') return {on, s: 1, x: (k - (n - 1) / 2) * 0.9 * inv, y: (k % 2 ? 1.3 : -1.3) * inv, z: (1.4 + (k % 3)) * inv, rz: (k % 2 ? 0.9 : -0.9) * inv, ry: 1.4 * inv};
   return {on, s: lerp(0.72, 1, clamp(s)), ry: -1.95 * inv, x: 0.22 * inv, z: -0.25 * inv, rx: 0.35 * inv};
 };
+/** Shards at u frames after breakAt: explosive start, tumbling, thinned out to nothing by frame 14. */
+const burst = ({whole, shards}, u) => {
+  whole.visible = u <= 0;
+  const e = 1 - Math.pow(2, -0.2 * Math.max(0, u)), go = e + 0.016 * Math.max(0, u), s = 1 - prog(u, 8, 14, (x) => x * x);
+  shards.forEach(({m, c, dir, axis, spin}) => {
+    m.visible = u > 0 && s > 0.01; if (!m.visible) return;
+    m.quaternion.setFromAxisAngle(axis, spin * (0.55 * e + 0.03 * u)); m.scale.setScalar(s);
+    m.position.copy(c).multiplyScalar(-s).applyQuaternion(m.quaternion).add(c).addScaledVector(dir, go);
+  });
+};
 const place = (g, x, p) => { g.visible = p.on; g.position.set(x + (p.x ?? 0), p.y ?? 0, p.z ?? 0); g.rotation.set(p.rx ?? 0, p.ry ?? 0, p.rz ?? 0); g.scale.setScalar(p.s ?? 1); };
 
 const v1 = new THREE.Vector3(), QI = new THREE.Quaternion(), QS = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1), red3 = new THREE.Color(C.red);
@@ -127,7 +148,8 @@ const PROJ = H / (2 * Math.tan((FOV / 2) * RAD));
 
 /**
  * words    [{id, text, start, end, pos{x,y,z}, rot{x,y,z}, size, material 'white'|'chrome'|'outline', letterIn 'flip'|'rise'|'spin'|'scatter'|'none',
- *            emphasis, mood, fill, cam{yaw,pitch,roll,dist,x,y}, via:'counter', burst, whipFrames, sweep, tint, thread:false}]  absolute frames; stable constant
+ *            emphasis, mood, fill, cam{yaw,pitch,roll,dist,x,y}, via:'counter', burst, whipFrames, sweep, tint, fillLight, thread:false,
+ *            breakAt (absolute frame: the letters shatter towards the lens, gone 14 frames later)}]  absolute frames; stable constant
  * absFrame absolute frame (defaults to useCurrentFrame) · samples max sub-frames per layer · shutter in frames · dof 0..2 · threads 0..1
  * objects  [{id, create({THREE, renderer, createMetal}) => {group, update(state, frame), dispose?}, state(frame) => any, word (id or index to sit at),
  *            pos{x,y,z} (relative to that word, else world), rot{x,y,z}, scale, radius, from, to, front}]
@@ -159,26 +181,32 @@ export const FlightWorld = ({words, absFrame, samples = 10, shutter = 0.9, dof =
     const inShot = (pos, r) => { let d = null; for (const t of [t0, f, t1]) { aim(t); const x = see(pos, r); if (x != null) d = Math.min(d ?? x, x); } return d; };
     built.items.forEach((it) => {
       const {w} = it, t = f - w.start;
-      if (!it.letters.length || (w.letterIn !== 'none' && t < -7) || t < -90 || f > w.end + 150) return;
+      if (!it.letters.length || t < -(w.lead ?? (w.letterIn === 'none' ? 90 : 9)) || f > w.end + 150 || f > w.breakAt + 14) return;
       const d = inShot(w.pos, 0.55 * Math.hypot(w.W, w.size) + 0.3);
       if (d == null) return;
       const gone = prog(f, w.end, w.end + 40), k = clamp(t / 6 + 1.2);
-      layers.push({group: it.group, d, w, o: 1, set: (tt) => {
+      const bu = f - (w.breakAt ?? 1e9);
+      // letters move on their own even when the camera rests
+      const min = bu >= 0 ? (bu < 7 ? 10 : 6) : w.letterIn === 'none' || t > 2 ? 1 : w.letterIn === 'scatter' || w.letterIn === 'spin' ? 8 : 5;
+      const g = (u) => 1 - Math.pow(2, -0.2 * Math.max(0, u)) + 0.016 * Math.max(0, u);
+      const grow = bu < 0 ? 0 : Math.min(1.6, 1.5 * (g(bu + 0.45) - g(bu - 0.45)) / (g(bu) + 0.12));
+      layers.push({group: it.group, d, w, o: 1, min, grow, set: (tt) => {
         const li = lit(tt);
         it.letters.forEach(({g, l}, i) => place(g, l.x, letterPose(w.letterIn ?? 'flip', i, it.letters.length, tt - w.start, w)));
+        if (w.breakAt != null) it.letters.forEach((x) => burst(x, tt - w.breakAt));
         const lum = (1 - 0.62 * gone) * (0.55 + 0.45 * k) * (1 + 0.12 * hit * w.e) * (li.key ?? 1), rd = li.red ?? w.red;
         if (w.material !== 'chrome') { const u = it.mat.uniforms; u.uLum.value = lum; u.uRed.value = clamp(rd * 1.3); u.uTint.value = w.tint ?? 0; return; }
-        const u = it.mat.userData.u; u.uKey.value = 1.35 * lum; u.uRed.value = 0.4 + 1.2 * rd;
+        const u = it.mat.userData.u; u.uKey.value = 1.35 * lum; if (u.uFill) u.uFill.value = w.fillLight ?? 0.45; u.uRed.value = 0.4 + 1.2 * rd;
         const sw = w.sweep ?? li.sweep ?? lerp(0.12, 0.88, clamp((tt - w.start + 6) / Math.max(40, w.end - w.start)));
         world.environmentRotation.setFromQuaternion(QI.copy(w.quat).multiply(QS.setFromAxisAngle(UP, sweepAngle(sw))));
       }});
     });
     if (threads > 0) built.threads.forEach((th) => {
       const {w, n} = th;
-      if (f < w.start - 8 || f > n.end + 40 || n.thread === false) return;
+      if (f < w.start - 8 || f > n.end + 40 || n.thread === false || (n.hole && f > w.dep + 2)) return;
       const a = th.len * 0.98;
       const head = a * prog(f, w.start - 6, w.start + 8, (x) => 1 - (1 - x) ** 3) + (1 - a) * prog(f, w.dep - 3, w.arr - 1, (x) => x * x * (3 - 2 * x));
-      layers.push({group: th.group, d: Math.max(cNow.focus * 1.12, 0.5), thread: true, w: plan.list[cNow.p < 0.5 ? w.i : cNow.i], o: threads * (1 - prog(f, n.end, n.end + 30)), set: () => {
+      layers.push({group: th.group, d: Math.max(cNow.focus * 1.12, 0.5), thread: true, w: plan.list[cNow.p < 0.5 ? w.i : cNow.i], o: threads * (1 - prog(f, n.end, n.end + 30)) * (n.hole ? 1 - prog(f, w.dep - 4, w.dep + 2) : 1), set: () => {
         const u = th.group.material.uniforms; u.uHead.value = head; u.uTail.value = prog(f, n.start + 2, n.start + 26) * 0.85;
         u.uC.value.set(C.white).lerp(red3, clamp((w.red + n.red) * 0.55)); u.uI.value = 1.5 + 0.9 * hit;
       }});
@@ -217,12 +245,12 @@ export const FlightWorld = ({words, absFrame, samples = 10, shutter = 0.9, dof =
       const ux = m[1][0] - m[0][0], uy = m[1][1] - m[0][1], wx = m[2][0] - m[0][0], wy = m[2][1] - m[0][1];
       let det = ux * wy - uy * wx; if (Math.abs(det) < 1e-4) det = det < 0 ? -1e-4 : 1e-4;
       const lin = (k) => { const p = dv[1][k] - dv[0][k], q = dv[2][k] - dv[0][k]; return [(p * wy - q * uy) / det, (q * ux - p * wx) / det]; };
-      const [mxx, mxy] = lin(0), [myx, myy] = lin(1);
+      const [mxx, mxy] = lin(0), [myx, myy] = lin(1), gr = L.grow ?? 0; // gr: radial flow of a bursting word
       const move = Math.max(...dv.map(([x, y]) => Math.hypot(x * W, y * H)));
       const off = Math.abs(1 - cNow.focus / Math.max(0.2, L.z ?? L.d));
       const coc = L.thread ? 0 : dof * Math.min(64, 30 * Math.max(0, off - 0.1));
       const scale = coc > 14 ? 0.25 : Math.max(coc, move * 0.35) > 9 ? 0.5 : 1;
-      const n = move < 2 ? 1 : clamp(Math.ceil(move / (coc > 14 ? 44 : 26)), 2, samples);
+      const n = Math.max(Math.min(L.min ?? 1, samples), move < 2 ? 1 : clamp(Math.ceil(move / (coc > 14 ? 44 : 26)), 2, samples));
       const msaa = n <= 3 ? 4 : 0;
       const sub = pipe.get('sub', scale, msaa, true), acc = pipe.get('acc', scale);
       world.add(L.group);
@@ -231,13 +259,13 @@ export const FlightWorld = ({words, absFrame, samples = 10, shutter = 0.9, dof =
         aim(t); L.set(t);
         if (msaa) pc.clearViewOffset(); else pc.setViewOffset(sub.width, sub.height, ((j * 0.7549) % 1) - 0.5, ((j * 0.5698) % 1) - 0.5, sub.width, sub.height);
         renderer.autoClear = true; renderer.setRenderTarget(sub); renderer.render(world, pc);
-        pipe.add.uniforms.t.value = sub.texture; pipe.add.uniforms.w.value = 1 / n; pipe.pass(pipe.add, acc, j === 0);
+        if (n > 1) { pipe.add.uniforms.t.value = sub.texture; pipe.add.uniforms.w.value = 1 / n; pipe.pass(pipe.add, acc, j === 0); }
       }
       pc.clearViewOffset(); world.remove(L.group);
-      let src = acc;
-      if (n > 1 && move > 5) {
+      let src = n > 1 ? acc : sub;
+      if (n > 1 && (move > 5 || gr > 0.02)) {
         const u = pipe.fill.uniforms, dst = pipe.get('fill', scale);
-        u.t.value = src.texture; u.m.value.set(mxx, mxy, myx, myy); u.b.value.set(dv[0][0] - mxx * m[0][0] - mxy * m[0][1], dv[0][1] - myx * m[0][0] - myy * m[0][1]); u.k.value = (L.thread ? 1.5 : 1.15) / n;
+        u.t.value = src.texture; u.m.value.set(mxx + gr, mxy, myx, myy + gr); u.b.value.set(dv[0][0] - gr * m[0][0] - mxx * m[0][0] - mxy * m[0][1], dv[0][1] - gr * m[0][1] - myx * m[0][0] - myy * m[0][1]); u.k.value = (L.thread ? 2.4 : 1.15) / n;
         pipe.pass(pipe.fill, dst); src = dst;
       }
       if (coc > 1) { const u = pipe.blur.uniforms, dst = pipe.get('blur', scale); u.t.value = src.texture; u.r.value.set(coc / W, coc / H); pipe.pass(pipe.blur, dst); src = dst; }

@@ -34,6 +34,11 @@ const scenes = [
   N({variant: 'city'}), N({variant: 'recedingLight'}), N({variant: 'reflection'}), N({variant: 'reflection', text: 'NOIR'}),
   N({variant: 'fogText', text: 'AFTER DARK'}), N({variant: 'figures', distance: 0.3, children: <Head size={420}>NOIR</Head>}),
 ];
+const rims = [
+  N({variant: 'figures', size: 250, distance: 0.6, rim: 2}), N({variant: 'figures', size: 300, distance: 0.05, rim: 2}),
+  (p, f) => <><Narrative variant="city" progress={p} absFrame={f} /><Narrative variant="figureAlone" progress={p} absFrame={f} size={380} rim={2} backdrop={false} /></>,
+  N({variant: 'figures', size: 300, distance: 0.6}),
+];
 const gathers = [{shape: 'heart', red: 0.5}, {shape: 'crescent', red: 0.05}, {shape: 'VELVET'}];
 const flight = (f) => { const k = f / 60; return {x: 0.35 * Math.sin(k * 0.7), y: 0.2 * Math.cos(k * 0.9), z: k * 0.5, roll: 22 * Math.sin(k * 0.8), zoom: 1 + 0.15 * Math.sin(k)}; };
 const whip = (f) => ({...flight(f), x: flight(f).x + 0.06 * f});
@@ -44,6 +49,7 @@ const nebulas = [
   (p, f) => <><Nebula absFrame={f} camera={flight(f)} /><Threads from={{x: 22, y: 45}} to={{x: 78, y: 55}} progress={p * 2.4} tension={p} fray={p} snap={Math.max(0, p * 3 - 2)} absFrame={f} /></>,
 ];
 export const demos = [
+  {id: 'desenho-rim', durationInFrames: rims.length * SEG, component: seq(rims, (r, p, f) => r(p, f))},
   {id: 'desenho-nebula', durationInFrames: nebulas.length * SEG, component: seq(nebulas, (r, p, f) => r(p, f))},
   {id: 'desenho-bg', durationInFrames: bgs.length * SEG, component: seq(bgs, ([v, r, l], p, f) => <Background variant={v} red={r} light={l} absFrame={f} />)},
   {id: 'desenho-env', durationInFrames: envs.length * SEG, component: seq(envs, (v, p, f) => <AbstractEnvironment variant={v} progress={p} absFrame={f} />)},

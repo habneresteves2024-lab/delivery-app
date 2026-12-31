@@ -71,8 +71,9 @@ export const flightPlan = (words) => {
     if (!n) return;
     const gap = Math.max(4, n.start - w.start);
     w.whip = n.whipFrames ?? clamp(Math.round(gap * (n.hole ? 0.5 : 0.38)), 5, n.hole ? 22 : 18);
-    w.dep = n.start - w.whip * 0.86; // the last 14% is the settle, so the brake is felt ON the beat
+    w.dep = n.start - w.whip * 0.95; // the tail of the brake runs over the beat; the word is already sharp on it
     w.arr = w.dep + w.whip;
+    n.lead = clamp(w.whip * 0.66, 3, 9); // its letters appear only once the camera has left the previous word
   });
   const plan = {list};
   plans.set(words, plan);
