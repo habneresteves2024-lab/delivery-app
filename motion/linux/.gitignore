@@ -1,0 +1,10 @@
+node_modules
+bundle.js
+frames
+stills
+stills.jpg
+*.mp4
+public/song.mp3
+song-mono.wav
+logos-preview.png
+__pycache__

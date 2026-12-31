@@ -1,0 +1,14 @@
+{
+  "name": "linux-motion-graphics",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild main.js --bundle --minify --format=iife --loader:.ttf=binary --outfile=bundle.js --log-level=error"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
