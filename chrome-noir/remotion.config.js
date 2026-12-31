@@ -1,0 +1,10 @@
+import {Config} from '@remotion/cli/config';
+import {existsSync} from 'node:fs';
+const local = '/opt/pw-browsers/chromium_headless_shell';
+Config.setEntryPoint('src/index.js');
+Config.setVideoImageFormat('jpeg');
+Config.setJpegQuality(95);
+Config.setOverwriteOutput(true);
+Config.setChromiumOpenGlRenderer(process.env.REMOTION_GL ?? 'swangle');
+if (process.env.REMOTION_BROWSER) Config.setBrowserExecutable(process.env.REMOTION_BROWSER);
+else if (existsSync(local)) Config.setBrowserExecutable(local);

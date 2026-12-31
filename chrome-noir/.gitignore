@@ -1,0 +1,9 @@
+node_modules/
+out/*
+# Music you supply is never committed (copyright + this repo deploys to GitHub Pages).
+public/audio/*
+!public/audio/soundtrack.wav
+!public/audio/README.md
+src/demos/.entry-*
+docs/log.txt
+docs/reference
