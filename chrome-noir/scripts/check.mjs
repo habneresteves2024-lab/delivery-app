@@ -20,6 +20,18 @@ for (const c of lyrics) {
   if (ids.has(c.id)) ok(false, n, 'duplicate id'); ids.add(c.id);
   if (!(c.end > c.start && c.start >= 0 && c.end <= totalFrames)) ok(false, n, `bad range ${c.start}-${c.end}`);
 }
+const {lines} = await import('../src/data/lyrics.js');
+const {transcript} = await import('../src/data/transcript.js');
+const norm = (x) => x.toUpperCase().replace(/[^A-Z' ]/g, '').trim();
+for (const l of lines) {
+  const want = transcript[l.text] ?? '', mine = lyrics.filter((c) => c.line === l.id).sort((a, b) => a.start - b.start);
+  const n = want.split(/\s+/).filter(Boolean).length, shown = mine.map((c) => c.text).join(' ');
+  ok(n === l.t.length, `line ${l.id}: one time per word`, `${n} words, ${l.t.length} times`);
+  ok(norm(shown) === norm(want), `line ${l.id}: shown text equals transcript`, `"${shown}" vs "${want}"`);
+  ok(l.t.every((v, i) => !i || v > l.t[i - 1]), `line ${l.id}: times ascend`);
+  ok(mine.every((c) => c.at.every((v) => v >= c.start && v < c.end)), `line ${l.id}: every word enters while its image is up`);
+}
+ok(new Set(lines.map((l) => l.text)).size === transcript.length, 'every transcript line is used');
 ok(lyrics.length > 0, `${lyrics.length} text cues`);
 ok(transitions.every((t) => t.at > 0 && t.at * config.video.fps < totalFrames), `${transitions.length} transitions, ${new Set(transitions.map((t) => t.preset)).size} presets`);
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = path.join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });

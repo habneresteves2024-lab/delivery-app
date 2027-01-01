@@ -7,3 +7,6 @@ public/audio/*
 src/demos/.entry-*
 docs/log.txt
 docs/reference
+
+# copyrighted lyrics: local only
+src/data/transcript.js

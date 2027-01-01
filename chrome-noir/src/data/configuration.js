@@ -51,11 +51,11 @@ export const config = {
   // Section lengths in seconds, cut to the supplied song (44.5 s) + a silent title tail.
   // Must not exceed video.durationInSeconds in total.
   sections: [
-    {id: 'intro', label: 'DARK INTRO', seconds: 6.2}, //         0.00 –  6.20 pulse fades in
-    {id: 'movement', label: 'FIRST MOVEMENT', seconds: 7.767}, // 6.20 – 13.97 build + riser
+    {id: 'intro', label: 'DARK INTRO', seconds: 7.467}, //         0.00 –  7.47 lines 1-2
+    {id: 'movement', label: 'FIRST MOVEMENT', seconds: 6.5}, // 7.47 – 13.97 lines 3-4, riser
     {id: 'impact', label: 'CHROME IMPACT', seconds: 7.6}, //     13.97 – 21.57 DROP 1 (4 bars)
     {id: 'experiment', label: 'EXPERIMENTAL', seconds: 15.2}, // 21.57 – 36.80 4 dense bars, then 29.2 breakdown (4 bars)
-    {id: 'redzone', label: 'RED ZONE', seconds: 5.733}, //         36.80 – 42.50 DROP 2 (3 bars)
-    {id: 'outro', label: 'OUTRO', seconds: 5.5}, //              42.50 – 48.00 fade (ends ~44.4) + silence
+    {id: 'redzone', label: 'RED ZONE', seconds: 7.733}, //         36.80 – 44.50 DROP 2, to the last note
+    {id: 'outro', label: 'OUTRO', seconds: 3.5}, //              44.50 – 48.00 silence, title
   ],
 };

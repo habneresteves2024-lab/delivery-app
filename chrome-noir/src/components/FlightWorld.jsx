@@ -32,7 +32,7 @@ const createPaint = () => new THREE.ShaderMaterial({
       float f = abs(dot(n, normalize(-vP)));
       float lit = mix(0.05, 1.0, smoothstep(0.25, 0.97, abs(n.z) * 0.75 + f * 0.25));
       if (uOutline > 0.5) lit = 0.8;
-      vec3 front = mix(uWhite, uRedC, uTint) * 2.6 * lit;
+      vec3 front = mix(uWhite * 2.6, uRedC * 1.25, uTint) * lit;
       vec3 side = mix(uDark * 1.3, uRedC * 0.75, uRed) * (0.35 + 0.65 * f);
       vec3 c = mix(side, front, uOutline > 0.5 ? 1.0 : smoothstep(0.35, 0.85, cap));
       gl_FragColor = vec4(c * uLum, 1.0); }`,
@@ -77,6 +77,7 @@ const buildPipeline = (renderer) => {
 const buildWorld = (font, plan) => {
   const vec = (x, y, z) => new THREE.Vector3(x, y, z);
   const items = plan.list.map((w) => {
+    const wordOf = [...w.text].reduce((o, ch) => { if (/\s/.test(ch)) o.n++; else o.list.push(o.n); return o; }, {n: 0, list: []}).list;
     const group = new THREE.Group(); group.position.copy(w.pos); group.quaternion.copy(w.quat); group.scale.setScalar(w.size);
     const chrome = w.material === 'chrome', line = w.material === 'outline';
     const mat = chrome ? createMetal() : createPaint();
@@ -92,7 +93,9 @@ const buildWorld = (font, plan) => {
       });
     });
     if (chrome) mat.userData.u.uHalfDepth.value = depth / 2; else mat.uniforms.uOutline.value = line ? 1 : 0;
-    return {w, group, letters, mat};
+    // letters know the word they belong to: word n enters on w.at[n], the moment it is sung
+    letters.forEach((it, i) => { const k = wordOf[i] ?? 0, mates = wordOf.filter((x) => x === k).length, first = wordOf.indexOf(k); Object.assign(it, {i: i - first, n: mates, late: k && w.at ? w.at[k] - w.start : 0}); });
+    return {w, group, letters, mat, last: Math.max(0, ...letters.map((x) => x.late))};
   });
   // one thread per flight leg: runs behind a word, leaves its end and is tied to the beginning of the next
   const threads = plan.list.slice(0, -1).map((w, i) => {
@@ -149,6 +152,7 @@ const PROJ = H / (2 * Math.tan((FOV / 2) * RAD));
 /**
  * words    [{id, text, start, end, pos{x,y,z}, rot{x,y,z}, size, material 'white'|'chrome'|'outline', letterIn 'flip'|'rise'|'spin'|'scatter'|'none',
  *            emphasis, mood, fill, cam{yaw,pitch,roll,dist,x,y}, via:'counter', burst, whipFrames, sweep, tint, fillLight, thread:false,
+ *            at: [absolute frame of each word of the text] (words after the first enter on their own frame),
  *            breakAt (absolute frame: the letters shatter towards the lens, gone 14 frames later)}]  absolute frames; stable constant
  * absFrame absolute frame (defaults to useCurrentFrame) · samples max sub-frames per layer · shutter in frames · dof 0..2 · threads 0..1
  * objects  [{id, create({THREE, renderer, createMetal}) => {group, update(state, frame), dispose?}, state(frame) => any, word (id or index to sit at),
@@ -187,12 +191,12 @@ export const FlightWorld = ({words, absFrame, samples = 10, shutter = 0.9, dof =
       const gone = prog(f, w.end, w.end + 40), k = clamp(t / 6 + 1.2);
       const bu = f - (w.breakAt ?? 1e9);
       // letters move on their own even when the camera rests
-      const min = bu >= 0 ? (bu < 7 ? 10 : 6) : w.letterIn === 'none' || t > 2 ? 1 : w.letterIn === 'scatter' || w.letterIn === 'spin' ? 8 : 5;
+      const min = bu >= 0 ? (bu < 7 ? 10 : 6) : (w.letterIn === 'none' && !it.last) || t > it.last + 2 ? 1 : w.letterIn === 'scatter' || w.letterIn === 'spin' ? 8 : 5;
       const g = (u) => 1 - Math.pow(2, -0.2 * Math.max(0, u)) + 0.016 * Math.max(0, u);
       const grow = bu < 0 ? 0 : Math.min(1.6, 1.5 * (g(bu + 0.45) - g(bu - 0.45)) / (g(bu) + 0.12));
       layers.push({group: it.group, d, w, o: 1, min, grow, set: (tt) => {
         const li = lit(tt);
-        it.letters.forEach(({g, l}, i) => place(g, l.x, letterPose(w.letterIn ?? 'flip', i, it.letters.length, tt - w.start, w)));
+        it.letters.forEach(({g, l, i, n, late}) => place(g, l.x, letterPose(late && w.letterIn === 'none' ? 'flip' : w.letterIn ?? 'flip', i, n, tt - w.start - late, late ? {...w, lead: 3} : w)));
         if (w.breakAt != null) it.letters.forEach((x) => burst(x, tt - w.breakAt));
         const lum = (1 - 0.62 * gone) * (0.55 + 0.45 * k) * (1 + 0.12 * hit * w.e) * (li.key ?? 1), rd = li.red ?? w.red;
         if (w.material !== 'chrome') { const u = it.mat.uniforms; u.uLum.value = lum; u.uRed.value = clamp(rd * 1.3); u.uTint.value = w.tint ?? 0; return; }

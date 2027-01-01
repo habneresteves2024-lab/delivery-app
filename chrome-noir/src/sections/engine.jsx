@@ -69,6 +69,13 @@ const letterRigs = {
   ripple: (a, c) => (i, n) => ({z: a * c.bass * Math.sin(i * 0.9 - c.t * 0.22)}),
   // each letter stands alone on the road: alternate sides, one behind the other
   corridor: (a) => (i, n) => ({z: -i * a, rx: 0, ry: (i % 2 ? -1 : 1) * 0.18}),
+  // each word stays out of sight until it is sung, then swings in from behind the lens
+  sung: (a, c) => (i) => {
+    const q = c.cue; if (!q?.at) return {};
+    const w = [...q.text].reduce((o, ch) => { if (/\s/.test(ch)) o.n++; else o.list.push(o.n); return o; }, {n: 0, list: []}).list[i] ?? 0;
+    const k = prog(c.f, q.at[w] - 4, q.at[w] + 3, ease.outCubic);
+    return {scale: k ? 1 : 0, z: 1.4 * (1 - k), ry: -1.1 * (1 - k)};
+  },
   loose: (a, c) => (i, n) => ({rx: a * Math.sin(i * 2.1 + c.t * 0.05), ry: a * 1.6 * Math.sin(i * 1.3 + 1), y: a * 0.25 * Math.sin(i * 1.9)}),
 };
 export const typeProps = (text, T, c) => {
@@ -93,7 +100,7 @@ const Cue = ({cue, shot, three, c, D}) => {
   return (
     <Sequence from={-lead} durationInFrames={D + lead} layout="none">
       <X {...p.props} text={cue.text} durationInFrames={D + lead} x={cue.x ?? 50} y={cue.y ?? 50} scale={cue.scale ?? 1} emphasis={cue.emphasis ?? 0.6}
-        exit={cue.transition ?? 'cut'} seed={cue.id} absFrame={shot.breathe ? c.f : undefined} {...fill} {...cue.props} />
+        exit={cue.transition ?? 'cut'} seed={cue.id} absFrame={shot.breathe ? c.f : undefined} at={cue.at?.map((a) => a - cue.start + lead)} {...fill} {...cue.props} />
     </Sequence>
   );
 };
@@ -121,6 +128,7 @@ export const Shot = ({shot}) => {
   const {layers, camera, three} = shot.flight ? {layers: shot.layers ?? [], camera: shot.camera ?? {zoom: 1}} : dress(shot, active);
   // a layer with text:true renders the 3D word inside its own scene, so the symbol can pass before and behind it
   const host = layers.find((l) => l.text === true), hosted = host ? cues.find((q) => q.start <= f && q.end > f && String(q.preset).startsWith('chrome3d.')) : null;
+  c.cue = hosted;
   const cam = resolve(camera, c), shake = resolve(shot.shake ?? 0, c);
   const back = layers.filter((l) => l.c === 'bg' || l.under), front = layers.filter((l) => l.front), mid = layers.filter((l) => l.c !== 'bg' && !l.under && !l.front);
   return (
