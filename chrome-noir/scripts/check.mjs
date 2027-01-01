@@ -21,6 +21,10 @@ for (const c of lyrics) {
   if (!(c.end > c.start && c.start >= 0 && c.end <= totalFrames)) ok(false, n, `bad range ${c.start}-${c.end}`);
 }
 const {lines} = await import('../src/data/lyrics.js');
+// the flight plan must hand the sung frames through untouched, or words would show before they are sung
+const {flightPlan} = await import('../src/lib/flight.js');
+const probe = [{id: 'a', text: 'ONE TWO', start: 10, end: 40, sung: [10, 25]}];
+ok(flightPlan(probe).list[0].sung?.[1] === 25, 'flight plan keeps word times');
 const {transcript} = await import('../src/data/transcript.js');
 const norm = (x) => x.toUpperCase().replace(/[^A-Z' ]/g, '').trim();
 for (const l of lines) {

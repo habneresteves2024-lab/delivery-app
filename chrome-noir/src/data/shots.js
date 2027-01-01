@@ -57,15 +57,15 @@ export const shots = [
   /* ───────────── EXPERIMENT 647–875 ───────────── */
   {id: '14', section: 'experiment', start: 647, end: 758, mood: 'love', // "rest": the fall stops in a heart · "lips": the heart turns into a mouth
     flight: {nebula: {seed: 5},
-      objects: [{word: 'rest.1', offset: {x: 0, y: 0, z: -1.7}, rot: {x: 0, y: 0, z: 80}, size: 1.9, from: 668, to: 712, state: {gap: kf([[668, 0.6], [682, 0, 'inQuint']]), inner: 1, red: 0.7, key: 0.8}},
+      objects: [{word: 'rest.1', offset: {x: 0, y: 0, z: -1.7}, rot: {x: 0, y: 0, z: 80}, size: 1.9, from: 668, to: 698, state: {gap: kf([[668, 0.6], [682, 0, 'inQuint']]), inner: 1, red: 0.7, key: 0.8}},
         {word: 'lips.1', kind: 'lips', offset: {x: 0, y: 0, z: -1.3}, size: 2.6, radius: 1.2, from: 719, to: 758, state: {open: kf([[719, 0], [728, 0.8], [737, 0.1], [747, 0.9], [758, 0.3]], 'inOut'), red: 1, key: 0.9}}]},
     shake: hits([[647, 0.5], [736, 0.25]], 10)},
   {id: '16', section: 'experiment', start: 758, end: 875, mood: 'hope', // "eternal bliss": rings without end · "glad to know": whole, then the ground goes
     flight: {nebula: {seed: 6},
       objects: [{word: 'bliss.0', kind: 'rings', offset: {x: 0, y: 0, z: -1.2}, size: 1.4, radius: 3, from: 750, to: 800, state: {phase: kf([[750, 0], [800, 2.5]]), tilt: 0.5, r0: 0.8, r1: 2.6, red: 0.5}},
         {word: 'bliss.1', kind: 'rings', offset: {x: 0, y: 0, z: -0.8}, size: 1.4, radius: 3, from: 780, to: 832, state: {phase: kf([[780, 0], [832, 3]]), tilt: 0.9, r0: 0.9, r1: 2.6, red: 0.8}},
-        {word: 'glad.1', offset: {x: 0, y: 0, z: -1.5}, size: 1.9, from: 826, to: 875, state: {gap: 0, crack: kf([[850, 0], [866, 0.6]]), explode: kf([[865, 0], [875, 0.4]]), inner: 1, red: 0.7, key: 0.8}}]},
-    shake: hits([[788, 0.4], [866, 0.6]], 10)},
+        {word: 'glad.1', offset: {x: 0, y: 0, z: -1.5}, size: 1.9, from: 826, to: 875, state: {gap: 0, crack: kf([[850, 0], [872, 0.8]]), inner: 1, red: 0.7, key: 0.45}}]},
+    shake: hits([[788, 0.4]], 10)},
 
   /* ───────────── 875–1103 · chorus, second time, to an empty room ───────────── */
   {id: '23', section: 'experiment', start: 875, end: 929, mood: 'loneliness', // the clock, enormous and slow
@@ -95,8 +95,8 @@ export const shots = [
   /* ───────────── RED ZONE 1103–1335 · it comes back all at once ───────────── */
   {id: '28', section: 'redzone', start: 1103, end: 1214, mood: 'intensity',
     flight: {nebula: {seed: 8, density: 0.65},
-      objects: [{word: 'rest2.0', offset: {x: 0, y: 0.05, z: -1.4}, size: 2.1, from: 1103, to: 1146, state: {gap: 0, explode: kf([[1103, 0.7], [1132, 0, 'inQuint']]), crack: 0.4, inner: kf([[1103, 0.3], [1132, 1]]), red: 1, key: 0.9}},
-        {word: 'lips2.1', kind: 'lips', offset: {x: 0, y: 0, z: -1.3}, size: 3, radius: 1.2, from: 1174, to: 1214, state: {open: kf([[1174, 0], [1184, 0.9], [1193, 0.1], [1204, 1], [1214, 0.4]], 'inOut'), red: 1.2, key: 1}}]},
+      objects: [{word: 'rest2.0', offset: {x: 0, y: 0.05, z: -1.4}, size: 2.1, from: 1103, to: 1131, state: {gap: 0, explode: kf([[1103, 0.7], [1132, 0, 'inQuint']]), crack: 0.4, inner: kf([[1103, 0.3], [1132, 1]]), red: 1, key: 0.9}},
+        {word: 'lips2.1', kind: 'lips', offset: {x: 0, y: 0, z: -1.3}, size: 3, radius: 1.2, from: 1174, to: 1214, state: {open: kf([[1174, 0], [1184, 0.9], [1193, 0.1], [1204, 1], [1214, 0.4]], 'inOut'), red: 1.2, key: 0.5}}]},
     shake: hits([[1103, 0.8], [1132, 0.4], [1192, 0.35]], 12)},
   {id: '31', section: 'redzone', start: 1214, end: 1274, mood: 'love', // "eternal": for two bars everything is held
     layers: [

@@ -57,7 +57,7 @@ export const lines = [
   {id: 'bliss', text: 10, t: T.bliss, mood: 'hope', concept: 'rings without beginning or end, opening like a halo',
     cues: [F([0, 1], 80, 0.8, {material: 'outline', letterIn: 'flip', view: {yaw: [-24, 0], dist: [1, 0.86]}}), F([2, 2], 72, 1, {material: 'chrome', via: 'counter', letterIn: 'none', burst: true, view: {dist: [1.1, 0.9]}})]},
   {id: 'glad', text: 11, t: T.glad, end: 29.17, mood: 'hope', concept: 'the heart is whole; then the ground gives way',
-    cues: [F([0, 2], 84, 0.9, {letterIn: 'flip', view: {roll: [-8, 4]}}), F([3, 4], 78, 1, {letterIn: 'scatter', breakAt: 866, view: {dist: [1, 0.84], roll: [6, -2]}})]},
+    cues: [F([0, 2], 84, 0.9, {letterIn: 'flip', steady: true, pos: {x: 0, y: -14, z: -30}, rot: {x: 0, y: 0, z: 0}, view: {roll: [-8, 4]}}), F([3, 4], 64, 1, {steady: true, letterIn: 'rise', view: {dist: [1.05, 0.95], roll: [6, -2]}})]},
 
   /* ── chorus, second time: the same words, now said to an empty room ── */
   {id: 'hours2', text: 4, t: again(T.hours), mood: 'loneliness', concept: 'the clock again, enormous and slow',
@@ -69,9 +69,9 @@ export const lines = [
   {id: 'alone2', text: 7, t: again(T.alone), mood: 'loneliness', concept: 'one figure, a lit city, no window that answers',
     cues: [S([0, 2], 34, 38, 50, 0.4, {leave: 5, rows: 2})]},
   {id: 'rest2', text: 8, t: again(T.rest), mood: 'intensity', concept: 'the shards fly back and become a heart',
-    cues: [F([0, 2], 86, 1, {material: 'chrome', letterIn: 'scatter', burst: true, view: {yaw: [16, -8], roll: [6, -3], dist: [0.92, 0.82]}}), F([3, 4], 78, 1, {letterIn: 'flip', view: {roll: [-18, -8], dist: [0.9, 0.78]}})]},
+    cues: [F([0, 2], 86, 1, {material: 'chrome', letterIn: 'scatter', burst: true, view: {yaw: [16, -8], roll: [6, -3], dist: [0.92, 0.82]}}), F([3, 4], 66, 1, {letterIn: 'flip', view: {roll: [-18, -8], dist: [1, 0.9]}})]},
   {id: 'lips2', text: 9, t: again(T.lips), mood: 'love', concept: 'the mouth, now filling the frame',
-    cues: [F([0, 1], 70, 0.9, {letterIn: 'spin', view: {pitch: [-24, -8], roll: 10}}), F([2, 3], 88, 1, {material: 'chrome', letterIn: 'flip', view: {yaw: [-12, 10], dist: [1, 0.86]}})]},
+    cues: [F([0, 1], 70, 0.9, {letterIn: 'spin', view: {pitch: [-24, -8], roll: 10}}), F([2, 3], 88, 1, {letterIn: 'flip', view: {yaw: [-12, 10], dist: [1, 0.86]}})]},
   {id: 'bliss2', text: 10, t: again(T.bliss), mood: 'love', concept: 'the heart orbits the words: for two bars everything is held',
     cues: [{words: [0, 2], preset: 'chrome3d.turn', x: 50, y: 50, scale: 1, transition: 'cut', emphasis: 1}]},
   {id: 'glad2', text: 11, t: again(T.glad), end: 44.5, mood: 'hope', concept: 'red calms down; the two halves rest as one',

@@ -3,7 +3,7 @@
  * its cues with preset 'flight' become words standing in one 3D space, the nebula behind follows the same camera.
  *
  * shot.flight = {nebula: {red?, light?, density?, seed}, threads, dof, objects: [{word: cue id, offset, kind: 'halves'|'clock'|'rings'|'lips', offset, rot, size, front, state}]}
- * cue.flight  = {material: 'white'|'chrome'|'outline', letterIn: 'flip'|'rise'|'spin'|'scatter'|'none', via: 'counter', burst, view, size, pos, rot, …}
+ * cue.flight  = {material: 'white'|'chrome'|'outline', letterIn: 'flip'|'rise'|'spin'|'scatter'|'none', via: 'counter', burst, steady: true = frame the whole line from its first word, view, size, pos, rot, …}
  * cue.flight.view = how the camera frames the word: {yaw, pitch, roll (degrees), dist (1 = whole word, 0.5 = close crop), x, y (aim, in cap heights)}
  *   each value: 8 constant · [a, b] travels across the word · [[0, a], [14, b], …] keyframes in frames since the cue starts
  */
@@ -39,7 +39,7 @@ const viewOf = (view = {}, start, end, side, sung, fill = 0.6) => (f) => {
 const framing = (text, at = []) => {
   const {w, at: centre} = measure(text.toUpperCase()), ends = [];
   [...text].forEach((ch, i) => { if (/\s/.test(ch)) ends.push(centre[i - 1] + 0.3); }); ends.push(w / 2);
-  const pose = ends.map((r) => [clamp(((r + w / 2) / w) * 1.12, 0.5, 1), (r - w / 2) / 2]);
+  const pose = ends.map((r) => [clamp(((r + w / 2) / w) * 1.12, 0.64, 1), (r - w / 2) / 2]);
   return (f) => pose.reduce((p, q, i) => { if (!i) return q; const k = prog(f, (at[i] ?? 0) - 5, (at[i] ?? 0) + 4, ease.inOut); return [lerp(p[0], q[0], k), lerp(p[1], q[1], k)]; }, pose[0]);
 };
 const makers = {halves: (o) => createTwoHalves({seed: o.seed ?? 'halves'}), clock: () => createClock(), lips: () => createLips(), rings: (o) => createRings({count: o.count ?? 7})};
@@ -48,14 +48,14 @@ const worlds = new Map();
 const worldOf = (shot, cues, resolve) => {
   if (worlds.has(shot.id)) return worlds.get(shot.id);
   const words = cues.filter((q) => q.preset === 'flight').map((q, i) => ({
-    cam: viewOf(q.flight?.view, Math.max(q.start, shot.start), Math.min(q.end, shot.end), i % 2 ? 1 : -1, framing(String(q.text), q.at), (q.fill ?? 60) / 100), at: q.at,
+    cam: viewOf(q.flight?.view, Math.max(q.start, shot.start), Math.min(q.end, shot.end), i % 2 ? 1 : -1, q.flight?.steady ? () => [1, 0] : framing(String(q.text), q.at), (q.fill ?? 60) / 100), sung: q.at,
     id: q.id, text: q.text, start: Math.max(q.start, shot.start), end: Math.min(q.end, shot.end), emphasis: q.emphasis, mood: q.mood ?? shot.mood,
     fill: q.fill ? Math.min(95, q.fill) / 100 : undefined, ...q.flight,
   })).sort((a, b) => a.start - b.start);
   // `anchor`: a flight without 3D words, only objects (they sit at word 'anchor'); the type is drawn flat in front
   if (shot.flight.anchor) words.push({id: 'anchor', text: '', start: shot.start, end: shot.end, size: 1, mood: shot.mood, cam: viewOf(shot.flight.anchor, shot.start, shot.end, 1, () => [1, 0], 0)});
   // leave a line only after its last word has been read
-  words.forEach((w, i) => { const p = words[i - 1]; if (p?.at) w.whipFrames ??= clamp(Math.round((w.start - p.at[p.at.length - 1]) * 0.36), 5, 9); });
+  words.forEach((w, i) => { const p = words[i - 1]; if (p?.sung) w.whipFrames ??= clamp(Math.round((w.start - p.sung[p.sung.length - 1]) * 0.36), 5, 9); });
   const ids = new Set(words.map((w) => w.id));
   const objects = (shot.flight.objects ?? []).filter((o) => ids.has(o.word)).map((o, i) => ({
     ...o, id: `${shot.id}.${i}`, create: () => makers[o.kind ?? 'halves'](o),

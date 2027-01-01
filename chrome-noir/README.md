@@ -11,6 +11,7 @@ npm run check       # fonts, music, timings, and that every shown word equals th
 npm run studio      # preview in the browser
 npm run preview     # out/preview.mp4, half size
 npm run render      # out/chrome-noir-1080p.mp4, H.264
+python3 scripts/flash.py out/chrome-noir-1080p.mp4   # photosensitivity check (needs ffmpeg and numpy)
 ```
 
 The song and the lyrics are copyrighted: use only material you have the right to use.

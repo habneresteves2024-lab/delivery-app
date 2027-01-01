@@ -62,7 +62,7 @@ const buildPipeline = (renderer) => {
   // golden-spiral disc: a flat, lens-like bokeh instead of a gaussian haze
   const blur = quadMat(`varying vec2 vUv; uniform sampler2D t; uniform vec2 r;
     ${TAP} void main(){ vec4 s = vec4(0.0); for (int i = 0; i < 40; i++) { float f = float(i) + 0.5; float a = f * 2.3999632; s += tap(vUv + vec2(cos(a), sin(a)) * sqrt(f / 40.0) * r); } gl_FragColor = s / 40.0; }`, {t: tex(), r: {value: new THREE.Vector2()}});
-  const over = quadMat(`varying vec2 vUv; uniform sampler2D t; uniform float o; ${TAP} void main(){ gl_FragColor = tap(vUv) * o; }`, {t: tex(), o: {value: 1}}, premult);
+  const over = quadMat(`varying vec2 vUv; uniform sampler2D t; uniform float o; ${TAP} uniform float dim; void main(){ vec4 c = tap(vUv) * o; gl_FragColor = vec4(c.rgb * dim, c.a); }`, {t: tex(), o: {value: 1}, dim: {value: 1}}, premult);
   const screen = quadMat(`varying vec2 vUv; uniform sampler2D t;
     ${TAP} void main(){ vec4 c = tap(vUv); float a = clamp(c.a, 0.0, 1.0); gl_FragColor = vec4(a > 0.0005 ? c.rgb / a : vec3(0.0), 1.0);
       #include <tonemapping_fragment>
@@ -93,8 +93,8 @@ const buildWorld = (font, plan) => {
       });
     });
     if (chrome) mat.userData.u.uHalfDepth.value = depth / 2; else mat.uniforms.uOutline.value = line ? 1 : 0;
-    // letters know the word they belong to: word n enters on w.at[n], the moment it is sung
-    letters.forEach((it, i) => { const k = wordOf[i] ?? 0, mates = wordOf.filter((x) => x === k).length, first = wordOf.indexOf(k); Object.assign(it, {i: i - first, n: mates, late: k && w.at ? w.at[k] - w.start : 0}); });
+    // letters know the word they belong to: word n enters on w.sung[n], the moment it is sung
+    letters.forEach((it, i) => { const k = wordOf[i] ?? 0, mates = wordOf.filter((x) => x === k).length, first = wordOf.indexOf(k); Object.assign(it, {i: i - first, n: mates, late: k && w.sung ? w.sung[k] - w.start : 0}); });
     return {w, group, letters, mat, last: Math.max(0, ...letters.map((x) => x.late))};
   });
   // one thread per flight leg: runs behind a word, leaves its end and is tied to the beginning of the next
@@ -152,7 +152,7 @@ const PROJ = H / (2 * Math.tan((FOV / 2) * RAD));
 /**
  * words    [{id, text, start, end, pos{x,y,z}, rot{x,y,z}, size, material 'white'|'chrome'|'outline', letterIn 'flip'|'rise'|'spin'|'scatter'|'none',
  *            emphasis, mood, fill, cam{yaw,pitch,roll,dist,x,y}, via:'counter', burst, whipFrames, sweep, tint, fillLight, thread:false,
- *            at: [absolute frame of each word of the text] (words after the first enter on their own frame),
+ *            sung: [absolute frame of each word of the text] (words after the first enter on their own frame),
  *            breakAt (absolute frame: the letters shatter towards the lens, gone 14 frames later)}]  absolute frames; stable constant
  * absFrame absolute frame (defaults to useCurrentFrame) · samples max sub-frames per layer · shutter in frames · dof 0..2 · threads 0..1
  * objects  [{id, create({THREE, renderer, createMetal}) => {group, update(state, frame), dispose?}, state(frame) => any, word (id or index to sit at),
@@ -178,6 +178,8 @@ export const FlightWorld = ({words, absFrame, samples = 10, shutter = 0.9, dof =
     const hit = pulse(f, 'bass', 4);
     const t0 = f - shutter / 2, t1 = f + shutter / 2;
 
+    // what the camera leaves goes dark before it crosses the lens: no white-outs
+    const leave = (w) => (w?.dep == null ? 1 : 1 - 0.85 * prog(f, w.dep - 1, w.dep + 0.55 * w.whip));
     /* what is on stage */
     const layers = [];
     const cNow = aim(f);
@@ -194,7 +196,7 @@ export const FlightWorld = ({words, absFrame, samples = 10, shutter = 0.9, dof =
       const min = bu >= 0 ? (bu < 7 ? 10 : 6) : (w.letterIn === 'none' && !it.last) || t > it.last + 2 ? 1 : w.letterIn === 'scatter' || w.letterIn === 'spin' ? 8 : 5;
       const g = (u) => 1 - Math.pow(2, -0.2 * Math.max(0, u)) + 0.016 * Math.max(0, u);
       const grow = bu < 0 ? 0 : Math.min(1.6, 1.5 * (g(bu + 0.45) - g(bu - 0.45)) / (g(bu) + 0.12));
-      layers.push({group: it.group, d, w, o: 1, min, grow, set: (tt) => {
+      layers.push({group: it.group, d, w, o: 1, dim: leave(w), min, grow, set: (tt) => {
         const li = lit(tt);
         it.letters.forEach(({g, l, i, n, late}) => place(g, l.x, letterPose(late && w.letterIn === 'none' ? 'flip' : w.letterIn ?? 'flip', i, n, tt - w.start - late, late ? {...w, lead: 3} : w)));
         if (w.breakAt != null) it.letters.forEach((x) => burst(x, tt - w.breakAt));
@@ -232,7 +234,7 @@ export const FlightWorld = ({words, absFrame, samples = 10, shutter = 0.9, dof =
       g.rotation.set((R.x ?? 0) * RAD, (R.y ?? 0) * RAD, (R.z ?? 0) * RAD); g.position.set(P.x ?? 0, P.y ?? 0, P.z ?? 0); g.scale.setScalar(s);
       if (w) { g.position.applyQuaternion(w.quat).add(w.pos); g.quaternion.premultiply(w.quat); }
       const d = inShot(g.position, (o.radius ?? 1.6) * s); if (d == null) return;
-      layers.push({group: g, d: d - (o.front ? 100 : 0), z: d, w: {pos: g.position, quat: g.quaternion, W: 2 * s, size: 2 * s}, o: 1, set: (tt) => { made.update?.(o.state?.(tt) ?? {}, tt); world.environmentRotation.setFromQuaternion(QI.copy(g.quaternion)); }});
+      layers.push({group: g, d: d - (o.front ? 100 : 0), z: d, w: {pos: g.position, quat: g.quaternion, W: 2 * s, size: 2 * s}, o: 1, dim: leave(w), set: (tt) => { made.update?.(o.state?.(tt) ?? {}, tt); world.environmentRotation.setFromQuaternion(QI.copy(g.quaternion)); }});
     });
     layers.sort((a, b) => b.d - a.d);
 
@@ -273,7 +275,7 @@ export const FlightWorld = ({words, absFrame, samples = 10, shutter = 0.9, dof =
         pipe.pass(pipe.fill, dst); src = dst;
       }
       if (coc > 1) { const u = pipe.blur.uniforms, dst = pipe.get('blur', scale); u.t.value = src.texture; u.r.value.set(coc / W, coc / H); pipe.pass(pipe.blur, dst); src = dst; }
-      pipe.over.uniforms.t.value = src.texture; pipe.over.uniforms.o.value = L.o; pipe.pass(pipe.over, out, false);
+      pipe.over.uniforms.t.value = src.texture; pipe.over.uniforms.o.value = L.o; pipe.over.uniforms.dim.value = L.dim ?? 1; pipe.pass(pipe.over, out, false);
     }
     renderer.setRenderTarget(null); renderer.autoClear = true;
     pipe.screen.uniforms.t.value = out.texture; pipe.quad.material = pipe.screen;
