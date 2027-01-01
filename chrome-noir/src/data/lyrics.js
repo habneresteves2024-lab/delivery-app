@@ -47,7 +47,7 @@ export const lines = [
   {id: 'know', text: 5, t: T.know, mood: 'hope', concept: 'a signal: rings leave the words and travel',
     cues: [F([0, 1], 66, 0.8, {letterIn: 'rise', view: {pitch: [26, 10], roll: -8}}), F([2, 4], 86, 0.9, {material: 'chrome', letterIn: 'flip', view: {yaw: [18, -6]}})]},
   {id: 'ask', text: 6, t: T.ask, mood: 'longing', concept: 'the halves face each other, held by one thread: the question before the answer',
-    cues: [F([0, 2], 82, 0.8, {letterIn: 'flip', view: {roll: [16, 6], yaw: [-20, -4]}}), F([3, 4], 70, 1, {letterIn: 'scatter', burst: true, view: {dist: [1, 0.8]}})]},
+    cues: [F([0, 2], 82, 0.8, {letterIn: 'flip', steady: true, view: {roll: [16, 6], yaw: [-20, -4]}}), F([3, 4], 64, 1, {steady: true, letterIn: 'scatter', burst: true, view: {dist: [1, 0.8]}})]},
   {id: 'alone', text: 7, t: T.alone, mood: 'loneliness', concept: 'one half stays, the other leaves the frame',
     cues: [F([0, 0], 80, 0.9, {letterIn: 'spin', view: {roll: [-14, -4]}}), F([1, 2], 62, 0.6, {material: 'outline', letterIn: 'rise', view: {dist: [0.8, 1.35]}})]},
   {id: 'rest', text: 8, t: T.rest, mood: 'love', concept: 'the fall stops: the halves close into a heart behind the words',
@@ -75,7 +75,7 @@ export const lines = [
   {id: 'bliss2', text: 10, t: again(T.bliss), mood: 'love', concept: 'the heart orbits the words: for two bars everything is held',
     cues: [{words: [0, 2], preset: 'chrome3d.turn', x: 50, y: 50, scale: 1, transition: 'cut', emphasis: 1}]},
   {id: 'glad2', text: 11, t: again(T.glad), end: 44.5, mood: 'hope', concept: 'red calms down; the two halves rest as one',
-    cues: [F([0, 2], 84, 0.8, {letterIn: 'rise', view: {dist: [1.05, 0.95]}}), F([3, 4], 70, 0.6, {letterIn: 'flip', view: {dist: [[0, 0.9], [27, 1.8]]}})]},
+    cues: [F([0, 2], 84, 0.8, {letterIn: 'rise', steady: true, view: {dist: [1.05, 0.95]}}), F([3, 4], 64, 0.6, {steady: true, letterIn: 'flip', view: {dist: [[0, 0.9], [27, 1.8]]}})]},
 ];
 
 const wordsOf = (s) => String(s ?? '').trim().split(/\s+/).filter(Boolean);

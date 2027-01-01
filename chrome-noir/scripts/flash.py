@@ -19,4 +19,6 @@ area = (n > 6).mean(1); bad = np.flatnonzero(area > 0.25)
 f = int(area.argmax()); q = np.sort(n, 1)[:, int(W * H * 0.75)]
 print(f'largest area above 3 flashes/s: {area[f]:.1%} of the frame (second starting at frame {f}); limit 25%')
 print(f'busiest second for a quarter of the frame: {q.max() / 2:.1f} flashes (frame {int(q.argmax())})')
+for g in (np.split(bad, np.flatnonzero(np.diff(bad) > 1) + 1) if len(bad) else []):
+    print(f'  over the limit: frames {g[0]}-{g[-1] + FPS}, up to {area[g].max():.1%}')
 sys.exit(len(bad) > 0)
